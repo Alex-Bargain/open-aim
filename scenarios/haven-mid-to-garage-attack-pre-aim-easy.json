@@ -2,7 +2,7 @@
  "item": {
   "createTime": "2026-12-01 12:00:00",
   "description": "Route from Mid through Garage to C site. Bots don't shoot.",
-  "docBytes": 7024,
+  "docBytes": 7058,
   "featured": false,
   "mapId": "triad",
   "name": "Easy-Haven — Mid to Garage attack, pre-aim",
@@ -700,22 +700,6 @@
         0.9
        ],
        "mode": "never"
-      },
-      {
-       "kind": "shooter",
-       "difficulty": "easy",
-       "reaction": [
-        0.75,
-        0.9
-       ],
-       "cadence": "weapon",
-       "aimErrorDeg": 7,
-       "maxRangeM": 80,
-       "engage": "stop",
-       "resumeDelay": [
-        0.4,
-        0.8
-       ]
       }
      ]
     }
@@ -728,7 +712,7 @@
     "fireMode": "hold"
    }
   },
-  "docBytes": 7024,
+  "docBytes": 7058,
   "name": "Easy-Haven — Mid to Garage attack, pre-aim",
   "playCount": 37017,
   "sceneHash": "148790793b49618c",

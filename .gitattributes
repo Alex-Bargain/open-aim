@@ -9,3 +9,6 @@ CustomSkins/** -text
 
 # Library patches must keep LF line endings, or they do not apply.
 native/ports/** text eol=lf
+
+# Windows batch launchers: cmd.exe expects CRLF line endings on every checkout.
+*.bat text eol=crlf

@@ -1,0 +1,324 @@
+{
+ "item": {
+  "createTime": "2026-12-25 12:00:00",
+  "description": "Split A: two lanes (A Main and A Lobby against A Side path and A Courtyard) close on A Site. 6 bots hold the flank and the site spots. 60 seconds. Bots shoot back.",
+  "docBytes": 2950,
+  "featured": false,
+  "mapId": "rook",
+  "name": "Corrode — A Site Split",
+  "parSeconds": null,
+  "playCount": 0,
+  "sceneKey": "set-b252faf4c489d1e4",
+  "shareCode": "b252faf4c489d1e4",
+  "sort": 0,
+  "status": 1,
+  "type": "aim",
+  "updateTime": "2026-12-25 12:00:00"
+ },
+ "scene": {
+  "authorNickname": "open-aim",
+  "authorUid": "local",
+  "blockCount": 4,
+  "createTime": "2026-12-25 12:00:00",
+  "description": "Split A: two lanes (A Main and A Lobby against A Side path and A Courtyard) close on A Site. 6 bots hold the flank and the site spots. 60 seconds. Bots shoot back.",
+  "docBytes": 2950,
+  "name": "Corrode — A Site Split",
+  "playCount": 0,
+  "sceneHash": "b252faf4c489d1e4",
+  "sceneKey": "set-b252faf4c489d1e4",
+  "schemaVersion": 2,
+  "shareCode": "b252faf4c489d1e4",
+  "updateTime": "2026-12-25 12:00:00",
+  "doc": {
+   "schemaVersion": 2,
+   "meta": {
+    "id": "set-b252faf4c489d1e4",
+    "name": "Corrode — A Site Split",
+    "seed": 186986415,
+    "createdAt": 0
+   },
+   "environment": {
+    "skyColor": "#ffffff",
+    "fogNear": 14,
+    "fogFar": 33,
+    "ambientIntensity": 1.55,
+    "keyLightIntensity": 2.2,
+    "fogEnabled": false,
+    "map": "rook"
+   },
+   "blocks": [
+    {
+     "id": "ground",
+     "shape": "plane",
+     "position": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "rotationY": 0,
+     "size": {
+      "x": 40,
+      "y": 0.4,
+      "z": 45
+     },
+     "color": "#18222b",
+     "collidable": true
+    },
+    {
+     "id": "block-1",
+     "shape": "box",
+     "position": {
+      "x": 22.4,
+      "y": 4.5,
+      "z": -30.6
+     },
+     "rotationY": 0,
+     "size": {
+      "x": 1,
+      "y": 4,
+      "z": 10
+     },
+     "color": "#3a4753",
+     "collidable": true,
+     "bulletCollidable": false,
+     "transparent": true
+    },
+    {
+     "id": "block-2",
+     "shape": "box",
+     "position": {
+      "x": -11.8,
+      "y": 4.5,
+      "z": -23.5
+     },
+     "rotationY": 0,
+     "size": {
+      "x": 5,
+      "y": 4,
+      "z": 1
+     },
+     "color": "#3a4753",
+     "collidable": true,
+     "bulletCollidable": false,
+     "transparent": true
+    },
+    {
+     "id": "block-3",
+     "shape": "box",
+     "position": {
+      "x": -7,
+      "y": 7.745356559753418,
+      "z": -36.1
+     },
+     "rotationY": 0,
+     "size": {
+      "x": 10,
+      "y": 4,
+      "z": 1
+     },
+     "color": "#3a4753",
+     "collidable": true,
+     "bulletCollidable": false,
+     "transparent": true
+    }
+   ],
+   "playerSpawn": {
+    "position": {
+     "x": 18,
+     "y": 4.5,
+     "z": -10
+    },
+    "yaw": 3.14
+   },
+   "spawners": [
+    {
+     "id": "spawner-1",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -10.7,
+      "y": 5.01,
+      "z": -15.8
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "A Side path 1"
+    },
+    {
+     "id": "spawner-2",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -8.9,
+      "y": 5.08,
+      "z": -48.2
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "A Courtyard 1"
+    },
+    {
+     "id": "spawner-3",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -34,
+      "y": 6,
+      "z": -49.2
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "A Crane 1"
+    },
+    {
+     "id": "spawner-4",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -21.7,
+      "y": 6,
+      "z": -54.5
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "A Corner 1"
+    },
+    {
+     "id": "spawner-5",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -11.5,
+      "y": 6,
+      "z": -52.8
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "A Cubby 1"
+    },
+    {
+     "id": "spawner-6",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -21.2,
+      "y": 6.01,
+      "z": -36.4
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "A Site 1"
+    }
+   ],
+   "actors": [
+    {
+     "id": "actor-1",
+     "name": "Armed static non-respawning bot",
+     "body": {
+      "shape": "humanoid",
+      "headSize": 1,
+      "bodyWidth": 0.44,
+      "bodyHeight": 0,
+      "look": "kr",
+      "weapon": "vandal"
+     },
+     "color": "#ff4655",
+     "behaviors": [
+      {
+       "kind": "respawn",
+       "delay": [
+        0.4,
+        0.9
+       ],
+       "mode": "never"
+      },
+      {
+       "kind": "shooter",
+       "difficulty": "hard",
+       "reaction": [
+        0.34,
+        0.44
+       ],
+       "cadence": "weapon",
+       "aimErrorDeg": 2.8,
+       "maxRangeM": 80,
+       "engage": "stop",
+       "resumeDelay": [
+        0.4,
+        0.8
+       ]
+      }
+     ]
+    }
+   ],
+   "rules": {
+    "duration": 60,
+    "scoring": "clicking",
+    "weapon": "vandal",
+    "playerMovable": true,
+    "fireMode": "hold",
+    "playerDeath": "endRound"
+   }
+  }
+ }
+}

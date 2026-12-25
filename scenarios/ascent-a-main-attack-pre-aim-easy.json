@@ -2,7 +2,7 @@
  "item": {
   "createTime": "2026-12-01 12:00:00",
   "description": "Same spots as the Hard version. Bots don't shoot.",
-  "docBytes": 4090,
+  "docBytes": 4133,
   "featured": false,
   "mapId": "ascent",
   "name": "Easy-Ascent — A Main attack, pre-aim",
@@ -415,22 +415,6 @@
         0.9
        ],
        "mode": "never"
-      },
-      {
-       "kind": "shooter",
-       "difficulty": "hard",
-       "reaction": [
-        0.17,
-        0.23
-       ],
-       "cadence": "weapon",
-       "aimErrorDeg": 1.1,
-       "maxRangeM": 80,
-       "engage": "stop",
-       "resumeDelay": [
-        0.4,
-        0.8
-       ]
       }
      ]
     }
@@ -444,7 +428,7 @@
     "playerDeath": "endRound"
    }
   },
-  "docBytes": 4090,
+  "docBytes": 4133,
   "name": "Easy-Ascent — A Main attack, pre-aim",
   "playCount": 107733,
   "sceneHash": "02b6002f15c15fea",

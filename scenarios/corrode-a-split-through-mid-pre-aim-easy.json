@@ -1,8 +1,8 @@
 {
  "item": {
   "createTime": "2026-12-01 12:00:00",
-  "description": "A total of 20 bots spawn at random positions.",
-  "docBytes": 7402,
+  "description": "A total of 20 bots spawn at random positions. Bots don't shoot.",
+  "docBytes": 7421,
   "featured": false,
   "mapId": "rook",
   "name": "Easy-Corrode — A split through Mid, pre-aim",
@@ -20,7 +20,7 @@
   "authorUid": "uncs",
   "blockCount": 4,
   "createTime": "2026-12-01 12:00:00",
-  "description": "A total of 20 bots spawn at random positions.",
+  "description": "A total of 20 bots spawn at random positions. Bots don't shoot.",
   "doc": {
    "schemaVersion": 2,
    "meta": {
@@ -674,22 +674,6 @@
         0.9
        ],
        "mode": "never"
-      },
-      {
-       "kind": "shooter",
-       "difficulty": "hard",
-       "reaction": [
-        0.34,
-        0.44
-       ],
-       "cadence": "weapon",
-       "aimErrorDeg": 2.8,
-       "maxRangeM": 80,
-       "engage": "stop",
-       "resumeDelay": [
-        0.4,
-        0.8
-       ]
       }
      ],
      "hitSlow": true
@@ -715,22 +699,6 @@
         0.9
        ],
        "mode": "never"
-      },
-      {
-       "kind": "shooter",
-       "difficulty": "hard",
-       "reaction": [
-        0.34,
-        0.44
-       ],
-       "cadence": "weapon",
-       "aimErrorDeg": 2.8,
-       "maxRangeM": 80,
-       "engage": "stop",
-       "resumeDelay": [
-        0.4,
-        0.8
-       ]
       }
      ],
      "hitSlow": true
@@ -774,7 +742,7 @@
     }
    }
   },
-  "docBytes": 7402,
+  "docBytes": 7421,
   "name": "Easy-Corrode — A split through Mid, pre-aim",
   "playCount": 3322,
   "sceneHash": "5e3e08a84c691d59",

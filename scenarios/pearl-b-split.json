@@ -1,0 +1,249 @@
+{
+ "item": {
+  "createTime": "2026-12-25 12:00:00",
+  "description": "Split B: two lanes (B Main and B Main and B Main against B Link and B Link) close on B Site. 6 bots hold the flank and the site spots. 60 seconds. Bots shoot back.",
+  "docBytes": 2201,
+  "featured": false,
+  "mapId": "pitt",
+  "name": "Pearl — B Site Split",
+  "parSeconds": null,
+  "playCount": 0,
+  "sceneKey": "set-34e80c7cb774b2f7",
+  "shareCode": "34e80c7cb774b2f7",
+  "sort": 1,
+  "status": 1,
+  "type": "aim",
+  "updateTime": "2026-12-25 12:00:00"
+ },
+ "scene": {
+  "authorNickname": "open-aim",
+  "authorUid": "local",
+  "blockCount": 0,
+  "createTime": "2026-12-25 12:00:00",
+  "description": "Split B: two lanes (B Main and B Main and B Main against B Link and B Link) close on B Site. 6 bots hold the flank and the site spots. 60 seconds. Bots shoot back.",
+  "docBytes": 2201,
+  "name": "Pearl — B Site Split",
+  "playCount": 0,
+  "sceneHash": "34e80c7cb774b2f7",
+  "sceneKey": "set-34e80c7cb774b2f7",
+  "schemaVersion": 2,
+  "shareCode": "34e80c7cb774b2f7",
+  "updateTime": "2026-12-25 12:00:00",
+  "doc": {
+   "schemaVersion": 2,
+   "meta": {
+    "id": "set-34e80c7cb774b2f7",
+    "name": "Pearl — B Site Split",
+    "seed": 55476423,
+    "createdAt": 0
+   },
+   "environment": {
+    "skyColor": "#111820",
+    "fogNear": 14,
+    "fogFar": 33,
+    "ambientIntensity": 2,
+    "keyLightIntensity": 3,
+    "fogEnabled": false,
+    "map": "pitt"
+   },
+   "blocks": [],
+   "playerSpawn": {
+    "position": {
+     "x": 23.7,
+     "y": 10,
+     "z": -13.6
+    },
+    "yaw": 0
+   },
+   "spawners": [
+    {
+     "id": "spawner-1",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -28.4,
+      "y": 3.8,
+      "z": -51.8
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Link 1"
+    },
+    {
+     "id": "spawner-2",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -27.3,
+      "y": 7.3,
+      "z": -66.6
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Link 2"
+    },
+    {
+     "id": "spawner-3",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -55.2,
+      "y": 2.8,
+      "z": -67.2
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Site 1"
+    },
+    {
+     "id": "spawner-4",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -39.5,
+      "y": 2.8,
+      "z": -73.4
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Site 2"
+    },
+    {
+     "id": "spawner-5",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -36.8,
+      "y": 2.8,
+      "z": -58.9
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Site 3"
+    },
+    {
+     "id": "spawner-6",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -38.3,
+      "y": 6.03,
+      "z": -59.4
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Site 4"
+    }
+   ],
+   "actors": [
+    {
+     "id": "actor-1",
+     "name": "Armed static non-respawning bot",
+     "body": {
+      "shape": "humanoid",
+      "headSize": 1,
+      "bodyWidth": 0.44,
+      "bodyHeight": 0,
+      "look": "kr",
+      "weapon": "vandal"
+     },
+     "color": "#ff4655",
+     "behaviors": [
+      {
+       "kind": "respawn",
+       "delay": [
+        0.4,
+        0.9
+       ],
+       "mode": "never"
+      },
+      {
+       "kind": "shooter",
+       "difficulty": "hard",
+       "reaction": [
+        0.34,
+        0.44
+       ],
+       "cadence": "weapon",
+       "aimErrorDeg": 2.8,
+       "maxRangeM": 80,
+       "engage": "stop",
+       "resumeDelay": [
+        0.4,
+        0.8
+       ]
+      }
+     ]
+    }
+   ],
+   "rules": {
+    "duration": 60,
+    "scoring": "clicking",
+    "weapon": "vandal",
+    "playerMovable": true,
+    "fireMode": "hold",
+    "playerDeath": "endRound"
+   }
+  }
+ }
+}

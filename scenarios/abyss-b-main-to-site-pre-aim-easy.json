@@ -1,8 +1,8 @@
 {
  "item": {
   "createTime": "2026-12-01 12:00:00",
-  "description": "Route onto the site. Check the corners.",
-  "docBytes": 5433,
+  "description": "Route onto the site. Check the corners. Bots don't shoot.",
+  "docBytes": 5518,
   "featured": false,
   "mapId": "infinity",
   "name": "Easy-Abyss — B Main to site, pre-aim",
@@ -20,7 +20,7 @@
   "authorUid": "uncs",
   "blockCount": 2,
   "createTime": "2026-12-01 12:00:00",
-  "description": "Route onto the site. Check the corners.",
+  "description": "Route onto the site. Check the corners. Bots don't shoot.",
   "doc": {
    "schemaVersion": 2,
    "meta": {
@@ -521,22 +521,6 @@
         0.9
        ],
        "mode": "never"
-      },
-      {
-       "kind": "shooter",
-       "difficulty": "easy",
-       "reaction": [
-        0.9,
-        1.1
-       ],
-       "cadence": "weapon",
-       "aimErrorDeg": 9,
-       "maxRangeM": 80,
-       "engage": "stop",
-       "resumeDelay": [
-        0.4,
-        0.8
-       ]
       }
      ]
     },
@@ -561,22 +545,6 @@
         0.9
        ],
        "mode": "never"
-      },
-      {
-       "kind": "shooter",
-       "difficulty": "easy",
-       "reaction": [
-        0.9,
-        1.1
-       ],
-       "cadence": "weapon",
-       "aimErrorDeg": 9,
-       "maxRangeM": 80,
-       "engage": "stop",
-       "resumeDelay": [
-        0.4,
-        0.8
-       ]
       }
      ]
     }
@@ -590,7 +558,7 @@
     "playerDeath": "endRound"
    }
   },
-  "docBytes": 5461,
+  "docBytes": 5518,
   "name": "Easy-Abyss — B Main to site, pre-aim",
   "playCount": 17778,
   "sceneHash": "a19473d3e5e37ee8",

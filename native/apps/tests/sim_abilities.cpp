@@ -60,6 +60,18 @@ TEST_CASE("Ability rules load the pinned upstream timings")
     CHECK(rules.chamber.headhunterWeapon == "headhunter");
     CHECK(rules.chamber.tourdeforceWeapon == "tourdeforce");
     CHECK(rules.jett.glide.floorRayMinNormal == doctest::Approx(0.5));
+    // jett-ult-v2 (rules 3): Blade Storm knife timers and the glide momentum model.
+    CHECK(rules.jett.bladestormFinite);
+    CHECK(rules.jett.bladestormFirstEquipSeconds == doctest::Approx(1.02));
+    CHECK(rules.jett.bladestormEquipSeconds == doctest::Approx(0.5));
+    CHECK(rules.jett.bladestormEmptySingleSeconds == doctest::Approx(0.167));
+    CHECK(rules.jett.bladestormEmptyBurstSeconds == doctest::Approx(0.45));
+    CHECK(rules.jett.glide.keepMomentum);
+    // replay-rules-v1: recordings from rules 2 and older keep the old way.
+    const auto legacy = AbilityRules::load(
+        av::read_json(std::filesystem::path(AV_TEST_SOURCE_ROOT) / "data/rulesets/upstream.json"), 2);
+    CHECK_FALSE(legacy.jett.bladestormFinite);
+    CHECK_FALSE(legacy.jett.glide.keepMomentum);
 }
 
 TEST_CASE("Cloudburst commits, bends while held, and expires its zone")
@@ -280,6 +292,151 @@ TEST_CASE("Jett glide hands the force to movement only above the floor gate")
     CHECK(step.gravityScale == doctest::Approx(rules.jett.glide.gravityScale));
     CHECK(step.glide.gliding);
     CHECK_FALSE(step.glide.active);
+}
+
+// jett-glide-momentum-v1 (rules 3): the 0.8 MaxSpeed modifier caps the steady glide speed but
+// does not brake speed the player already has while a direction is held.
+TEST_CASE("Jett glide keeps horizontal momentum above the capped speed")
+{
+    const auto rules = loaded_rules();
+    const MovementRules move = MovementRules::load(
+        std::filesystem::path(AV_TEST_SOURCE_ROOT) / "data/rulesets/upstream.json");
+    const glm::vec3 a{-10, 0, -10};
+    const glm::vec3 b{-10, 0, 10};
+    const glm::vec3 c{10, 0, 10};
+    const glm::vec3 d{10, 0, -10};
+    const std::array<Triangle, 2> floor{{{a, b, c}, {a, c, d}}};
+    const CollisionWorld world(floor);
+    MovementModifiers mods{move.weapon_run_speed("vandal")};
+    mods.gravityScale = rules.jett.glide.gravityScale;
+    mods.glide.gliding = true;
+    mods.glide.active = true;
+    mods.glide.keepMomentum = rules.jett.glide.keepMomentum;
+    mods.glide.baseSpeed = rules.jett.glide.baseSpeed;
+    mods.glide.maxSpeedRatio = rules.jett.glide.maxSpeedRatio;
+    mods.glide.maxDownwardSpeed = rules.jett.glide.maxDownwardSpeed;
+    mods.glide.maxAcceleration = rules.jett.glide.maxAcceleration;
+    mods.glide.response = rules.jett.glide.response;
+    REQUIRE(rules.jett.glide.keepMomentum);
+
+    // A glide that starts at 5.89 m/s (Updraft air strafe) keeps that speed while forward is held.
+    PlayerState player;
+    player.position = {0, 50, 0};
+    player.grounded = false;
+    player.velocity = {0, -1, -5.89};
+    MovementInput input;
+    input.forward = 1;
+    for (int tick = 0; tick < 128; ++tick) move.step(player, input, world, mods);
+    CHECK_FALSE(player.grounded);
+    CHECK(std::hypot(player.velocity.x, player.velocity.z) == doctest::Approx(5.89).epsilon(0.001));
+    // The fall settles a little below the -2.1 m/s clamp while the glide force balances gravity.
+    CHECK(player.velocity.y >= rules.jett.glide.maxDownwardSpeed - 0.05);
+
+    // From rest the force speeds up to the capped glide speed: 0.8 x Vandal run speed = 4.32 m/s.
+    player.position = {0, 50, 0};
+    player.velocity = {0, -1, 0};
+    for (int tick = 0; tick < 160; ++tick) move.step(player, input, world, mods);
+    const double capped = std::min(rules.jett.glide.baseSpeed, 0.8 * move.weapon_run_speed("vandal"));
+    CHECK(capped == doctest::Approx(4.32));
+    CHECK(std::hypot(player.velocity.x, player.velocity.z) == doctest::Approx(capped).epsilon(0.001));
+
+    // With no direction held, the force brakes the horizontal glide to a stop.
+    input.forward = 0;
+    for (int tick = 0; tick < 128; ++tick) move.step(player, input, world, mods);
+    CHECK(std::hypot(player.velocity.x, player.velocity.z) < 0.01);
+}
+
+// jett-ult-v2 (rules 3): real Blade Storm knives. Five per cast, a single throw spends one, the
+// last knife stays 0.167 s then the rifle returns, X with no knives left is a fresh cast (0.5 s
+// draw after the first 1.02 s draw), and switching guns keeps the knives left in the cast.
+TEST_CASE("Jett Blade Storm knives run out and come back with X")
+{
+    DrillFile file;
+    file.doc.rules.duration = 10;
+    file.doc.rules.weapon = "vandal";
+    file.doc.rules.fireMode = "hold";
+    file.doc.rules.scoring = "clicking";
+    file.doc.rules.playerMovable = true;
+    file.doc.rules.limitedAmmo = true;
+    SceneBlock floor;
+    floor.id = "floor";
+    floor.position = {0, -0.5, 0};
+    floor.size = {40, 1, 40};
+    floor.color = "#888888";
+    floor.collidable = true;
+    floor.bulletCollidable = true;
+    file.doc.blocks.push_back(floor);
+    file.doc.playerSpawn.position = {0, 0, 0};
+
+    const auto rules = loaded_rules();
+    REQUIRE(rules.jett.bladestormFinite);
+    test::DrillResources resources;
+    test::DrillWorld world = test::drill_world(
+        file.doc, resources.movement.capsule().walkableNormal);
+    DrillRound round(file, test::rules, resources.bodies, resources.movement,
+                     resources.weapons, world.collision, world.projectiles,
+                     {.agent = AgentId::jett});
+    const auto step_until = [&](std::int64_t target) {
+        while (static_cast<std::int64_t>(round.tick()) < target) round.step(DrillInput{});
+    };
+    DrillInput x;
+    x.ultimate = true;
+    DrillInput fire;
+    fire.fire = true;
+
+    // First draw: 1.02 s windup (the gun clock runs one tick ahead of the round tick), so the
+    // first throw is on round tick 131.
+    round.step(x);
+    REQUIRE(round.weapon().id == "bladestorm");
+    CHECK(round.ability_state().blades == 5);
+    step_until(129); // Leaves tick 129; the next two steps are round ticks 130 and 131.
+    round.step(fire);
+    CHECK(round.ability_state().blades == 5);
+    round.step(fire);
+    CHECK(round.ability_state().blades == 4);
+    CHECK(round.weapon_state().magazine == 4);
+    // Cadence is 21 ticks; four more throws spend the cast.
+    for (const std::int64_t at : {152, 173, 194, 215}) {
+        step_until(at - 1);
+        round.step(fire);
+    }
+    CHECK(round.ability_state().blades == 0);
+    CHECK(round.ability_state().bladestormActive);
+    // X with the knives in hand does nothing.
+    round.step(x);
+    CHECK(round.weapon().id == "bladestorm");
+    // The spent knives stay 0.167 s (22 ticks): the rifle returns on round tick 237.
+    step_until(236);
+    round.step(DrillInput{});
+    REQUIRE(round.weapon().id == "vandal");
+    CHECK_FALSE(round.ability_state().bladestormActive);
+    bool emptied = false;
+    for (const auto& event : round.ability_events()) {
+        emptied |= event.type == AbilityEventType::end && event.slot == AbilitySlot::x
+                   && event.reason == "empty";
+    }
+    CHECK(emptied);
+    // X with no knives left is a fresh cast of five, drawn in 0.5 s (64 ticks).
+    step_until(369);
+    round.step(x); // round tick 370
+    REQUIRE(round.weapon().id == "bladestorm");
+    CHECK(round.ability_state().blades == 5);
+    step_until(432);
+    round.step(fire); // round tick 433, the first tick after the 0.5 s draw
+    CHECK(round.ability_state().blades == 4);
+    // Switching guns keeps the knives left; X draws them again in 0.5 s.
+    DrillInput slot;
+    slot.weaponSelect = true;
+    round.step(slot); // round tick 434
+    REQUIRE(round.weapon().id == "vandal");
+    CHECK(round.ability_state().blades == 4);
+    step_until(439);
+    round.step(x); // round tick 440
+    REQUIRE(round.weapon().id == "bladestorm");
+    CHECK(round.ability_state().blades == 4);
+    step_until(502);
+    round.step(fire); // round tick 503
+    CHECK(round.ability_state().blades == 3);
 }
 
 TEST_CASE("Neon High Gear waits for the equip delay then overrides the run speed")

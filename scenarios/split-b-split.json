@@ -1,0 +1,305 @@
+{
+ "item": {
+  "createTime": "2026-12-25 12:00:00",
+  "description": "Split B: two lanes (B Side path and B Lobby against B Garage and B Alley) close on B Site. 6 bots hold the flank and the site spots. 60 seconds. Bots shoot back.",
+  "docBytes": 2724,
+  "featured": false,
+  "mapId": "bonsai",
+  "name": "Split — B Site Split",
+  "parSeconds": null,
+  "playCount": 0,
+  "sceneKey": "set-653da32870160696",
+  "shareCode": "653da32870160696",
+  "sort": 0,
+  "status": 1,
+  "type": "aim",
+  "updateTime": "2026-12-25 12:00:00"
+ },
+ "scene": {
+  "authorNickname": "open-aim",
+  "authorUid": "local",
+  "blockCount": 3,
+  "createTime": "2026-12-25 12:00:00",
+  "description": "Split B: two lanes (B Side path and B Lobby against B Garage and B Alley) close on B Site. 6 bots hold the flank and the site spots. 60 seconds. Bots shoot back.",
+  "docBytes": 2724,
+  "name": "Split — B Site Split",
+  "playCount": 0,
+  "sceneHash": "653da32870160696",
+  "sceneKey": "set-653da32870160696",
+  "schemaVersion": 2,
+  "shareCode": "653da32870160696",
+  "updateTime": "2026-12-25 12:00:00",
+  "doc": {
+   "schemaVersion": 2,
+   "meta": {
+    "id": "set-653da32870160696",
+    "name": "Split — B Site Split",
+    "seed": 106158642,
+    "createdAt": 0
+   },
+   "environment": {
+    "skyColor": "#111820",
+    "fogNear": 14,
+    "fogFar": 33,
+    "ambientIntensity": 1.55,
+    "keyLightIntensity": 2.2,
+    "fogEnabled": false,
+    "map": "bonsai"
+   },
+   "blocks": [
+    {
+     "id": "ground",
+     "shape": "plane",
+     "position": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "rotationY": 0,
+     "size": {
+      "x": 40,
+      "y": 0.4,
+      "z": 45
+     },
+     "color": "#18222b",
+     "collidable": true
+    },
+    {
+     "id": "block-1",
+     "shape": "box",
+     "position": {
+      "x": -28.9,
+      "y": 6,
+      "z": -66.6
+     },
+     "rotationY": 0,
+     "size": {
+      "x": 5,
+      "y": 6,
+      "z": 1
+     },
+     "color": "#3a4753",
+     "collidable": true,
+     "transparent": true,
+     "bulletCollidable": false
+    },
+    {
+     "id": "block-2",
+     "shape": "box",
+     "position": {
+      "x": -25.8,
+      "y": 5.5,
+      "z": -68.3
+     },
+     "rotationY": 0,
+     "size": {
+      "x": 1,
+      "y": 5,
+      "z": 5
+     },
+     "color": "#3a4753",
+     "collidable": true,
+     "transparent": true,
+     "bulletCollidable": false
+    }
+   ],
+   "playerSpawn": {
+    "position": {
+     "x": -30,
+     "y": 4.5,
+     "z": -25
+    },
+    "yaw": 1.57
+   },
+   "spawners": [
+    {
+     "id": "spawner-1",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -42.5,
+      "y": 3,
+      "z": 25.2
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Garage 1"
+    },
+    {
+     "id": "spawner-2",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -78.6,
+      "y": 4,
+      "z": 13.8
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Alley 1"
+    },
+    {
+     "id": "spawner-3",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -60.7,
+      "y": 8.42,
+      "z": 7
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Platform 1"
+    },
+    {
+     "id": "spawner-4",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -63,
+      "y": 4,
+      "z": 21.4
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Site 1"
+    },
+    {
+     "id": "spawner-5",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -64.6,
+      "y": 9,
+      "z": -5.6
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Steps 1"
+    },
+    {
+     "id": "spawner-6",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -50.1,
+      "y": 9,
+      "z": 0.5
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Tower 1"
+    }
+   ],
+   "actors": [
+    {
+     "id": "actor-1",
+     "name": "Armed static non-respawning bot",
+     "body": {
+      "shape": "humanoid",
+      "headSize": 1,
+      "bodyWidth": 0.44,
+      "bodyHeight": 0,
+      "look": "kr",
+      "weapon": "vandal"
+     },
+     "color": "#ff4655",
+     "behaviors": [
+      {
+       "kind": "respawn",
+       "delay": [
+        0.4,
+        0.9
+       ],
+       "mode": "never"
+      },
+      {
+       "kind": "shooter",
+       "difficulty": "hard",
+       "reaction": [
+        0.34,
+        0.44
+       ],
+       "cadence": "weapon",
+       "aimErrorDeg": 2.8,
+       "maxRangeM": 80,
+       "engage": "stop",
+       "resumeDelay": [
+        0.4,
+        0.8
+       ]
+      }
+     ]
+    }
+   ],
+   "rules": {
+    "duration": 60,
+    "scoring": "clicking",
+    "weapon": "vandal",
+    "playerMovable": true,
+    "fireMode": "hold",
+    "playerDeath": "endRound"
+   }
+  }
+ }
+}

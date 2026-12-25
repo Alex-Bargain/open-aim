@@ -2,7 +2,7 @@
  "item": {
   "createTime": "2026-12-01 12:00:00",
   "description": "Standard pre-aim spots. Watch the corners. Bots don't shoot.",
-  "docBytes": 4996,
+  "docBytes": 5044,
   "featured": false,
   "mapId": "jam",
   "name": "Easy-Lotus — C Main attack, pre-aim",
@@ -474,22 +474,6 @@
         0.9
        ],
        "mode": "never"
-      },
-      {
-       "kind": "shooter",
-       "difficulty": "easy",
-       "reaction": [
-        0.5,
-        0.62
-       ],
-       "cadence": "weapon",
-       "aimErrorDeg": 4.5,
-       "maxRangeM": 80,
-       "engage": "stop",
-       "resumeDelay": [
-        0.4,
-        0.8
-       ]
       }
      ]
     },
@@ -513,22 +497,6 @@
         0.9
        ],
        "mode": "never"
-      },
-      {
-       "kind": "shooter",
-       "difficulty": "easy",
-       "reaction": [
-        0.5,
-        0.62
-       ],
-       "cadence": "weapon",
-       "aimErrorDeg": 4.5,
-       "maxRangeM": 80,
-       "engage": "stop",
-       "resumeDelay": [
-        0.4,
-        0.8
-       ]
       }
      ]
     }
@@ -542,7 +510,7 @@
     "playerDeath": "endRound"
    }
   },
-  "docBytes": 4996,
+  "docBytes": 5044,
   "name": "Easy-Lotus — C Main attack, pre-aim",
   "playCount": 25064,
   "sceneHash": "5077bc18e4113a85",

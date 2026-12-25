@@ -1,8 +1,8 @@
 {
  "item": {
   "createTime": "2026-12-01 12:00:00",
-  "description": "19 bots at randomized positions to help you learn the route.",
-  "docBytes": 7282,
+  "description": "19 bots at randomized positions to help you learn the route. Bots don't shoot.",
+  "docBytes": 7288,
   "featured": false,
   "mapId": "rook",
   "name": "Easy-Corrode — B attack from Mid",
@@ -20,7 +20,7 @@
   "authorUid": "uncs",
   "blockCount": 5,
   "createTime": "2026-12-01 12:00:00",
-  "description": "19 bots at randomized positions to help you learn the route.",
+  "description": "19 bots at randomized positions to help you learn the route. Bots don't shoot.",
   "doc": {
    "schemaVersion": 2,
    "meta": {
@@ -669,22 +669,6 @@
         0.9
        ],
        "mode": "never"
-      },
-      {
-       "kind": "shooter",
-       "difficulty": "easy",
-       "reaction": [
-        0.5,
-        0.62
-       ],
-       "cadence": "weapon",
-       "aimErrorDeg": 4.5,
-       "maxRangeM": 80,
-       "engage": "stop",
-       "resumeDelay": [
-        0.4,
-        0.8
-       ]
       }
      ],
      "hitSlow": true
@@ -708,22 +692,6 @@
         0.9
        ],
        "mode": "never"
-      },
-      {
-       "kind": "shooter",
-       "difficulty": "easy",
-       "reaction": [
-        0.5,
-        0.62
-       ],
-       "cadence": "weapon",
-       "aimErrorDeg": 4.5,
-       "maxRangeM": 80,
-       "engage": "stop",
-       "resumeDelay": [
-        0.4,
-        0.8
-       ]
       }
      ],
      "hitSlow": true
@@ -764,7 +732,7 @@
     }
    }
   },
-  "docBytes": 7286,
+  "docBytes": 7288,
   "name": "Easy-Corrode — B attack from Mid",
   "playCount": 198,
   "sceneHash": "e8b4bdccde237834",

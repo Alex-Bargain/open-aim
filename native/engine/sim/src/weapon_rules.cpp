@@ -9,6 +9,7 @@
 namespace av::sim {
 
 struct WeaponRules::Data {
+    int rulesVersion = 0;
     std::map<std::string, WeaponDefinition, std::less<>> weapons;
     WeaponCurve penetrationCurve;
     std::array<double, 8> resistance;
@@ -239,6 +240,7 @@ WeaponRules WeaponRules::load(const std::filesystem::path& weapons,
     const auto move = read_json(movement);
     const auto& shared = doc.at("simulation");
     auto data = std::make_shared<Data>();
+    data->rulesVersion = rulesVersion;
     data->budget = shared.at("penetrationBudget");
     data->resistance = shared.at("surfaceResistance");
     data->penetrationCurve = read_curve(shared.at("penetrationCurve"));
@@ -255,6 +257,11 @@ WeaponRules WeaponRules::load(const std::filesystem::path& weapons,
         }
     }
     return WeaponRules(std::move(data));
+}
+
+int WeaponRules::rules_version() const
+{
+    return data_->rulesVersion;
 }
 
 const WeaponDefinition& WeaponRules::weapon(std::string_view id) const

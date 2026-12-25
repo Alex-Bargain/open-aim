@@ -1,6 +1,7 @@
 #pragma once
 
 #include "av/sim/movement.hpp"
+#include "av/sim/weapons.hpp"
 
 #include <array>
 #include <cstdint>
@@ -134,6 +135,9 @@ struct GlideRules {
     double floorRayOffset;
     double floorRayMinNormal;
     bool enabled;
+    // jett-glide-momentum-v1 (rules >= 3): holding a direction keeps speed above the glide cap.
+    // Older recordings use the older model, where the force always pulls to the capped target.
+    bool keepMomentum;
 };
 
 struct JettRules {
@@ -144,7 +148,17 @@ struct JettRules {
     std::string bladestormWeapon;
     int bladestormKnives;
     bool bladestorm;
-    bool unlimited; // Upstream forces unlimited for the trainer.
+    bool unlimited; // Upstream forces unlimited for trainer abilities (Q/E/C); Blade Storm keeps real knife ammo.
+    // jett-ult-v2 (rules >= 3): real Blade Storm knives. Five per cast, a single-fire kill refills
+    // all five, a burst throws the rest and never refills, and the spent knives stay in hand for
+    // a short commit time before the previous gun returns. Timers: game state data (valorant.gs
+    // build 13.11) FirstEquipDelayState 1.02 s, EquipNormalDelayState 0.5 s, UnequipDelayState
+    // 0.167 s after the last single knife, BurstCommitState 0.45 s after a burst.
+    bool bladestormFinite;
+    double bladestormFirstEquipSeconds;
+    double bladestormEquipSeconds;
+    double bladestormEmptySingleSeconds;
+    double bladestormEmptyBurstSeconds;
 };
 
 // port: app/site/local/neon-kit.mjs (neonTuning, stepNeon) @f74986c
@@ -327,7 +341,8 @@ struct AbilityRules {
 
     // Reads the "abilities" object. A missing object is a data error, not a silent
     // disable, because every ability rule value has to come from this file.
-    [[nodiscard]] static AbilityRules load(const nlohmann::json& ruleset);
+    [[nodiscard]] static AbilityRules load(const nlohmann::json& ruleset,
+                                           int rulesVersion = round_rules_version);
 };
 
 // port: app/site/local/jett-kit.mjs (jettFields), neon-kit.mjs (neonFields),
@@ -356,6 +371,12 @@ struct AbilityState {
     int blades = 5;
     bool bladeBurst = false;
     int bladeThrowIndex = 0;
+    // jett-ult-v2: tick of the throw that used the last knife and whether it was a burst, for
+    // the short commit window before the previous gun returns. bladestormEquipped records the
+    // first Blade Storm draw of the round, which uses the longer equip windup.
+    std::int64_t bladestormEmptyAt = -1;
+    bool bladestormEmptyBurst = false;
+    bool bladestormEquipped = false;
 
     // Neon.
     bool highGear = false;

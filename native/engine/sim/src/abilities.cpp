@@ -100,7 +100,7 @@ std::string_view agent_name(AgentId id)
     }
 }
 
-AbilityRules AbilityRules::load(const json& ruleset)
+AbilityRules AbilityRules::load(const json& ruleset, int rulesVersion)
 {
     if (!ruleset.contains("abilities")) {
         throw std::invalid_argument(
@@ -116,6 +116,11 @@ AbilityRules AbilityRules::load(const json& ruleset)
         out.bladestorm = jett.at("bladestorm").get<bool>();
         out.bladestormWeapon = jett.at("bladestormWeapon").get<std::string>();
         out.bladestormKnives = jett.at("bladestormKnives").get<int>();
+        out.bladestormFinite = rulesVersion >= 3;
+        out.bladestormFirstEquipSeconds = jett.at("bladestormFirstEquipSeconds").get<double>();
+        out.bladestormEquipSeconds = jett.at("bladestormEquipSeconds").get<double>();
+        out.bladestormEmptySingleSeconds = jett.at("bladestormEmptySingleSeconds").get<double>();
+        out.bladestormEmptyBurstSeconds = jett.at("bladestormEmptyBurstSeconds").get<double>();
         const auto& cb = jett.at("cloudburst");
         auto& cloud = out.cloudburst;
         cloud.commitTicks = ticks_for(cb.at("commitSeconds"));
@@ -188,6 +193,7 @@ AbilityRules AbilityRules::load(const json& ruleset)
         g.floorRayMeters = gl.at("floorRayMeters").get<double>();
         g.floorRayOffset = gl.at("floorRayOffset").get<double>();
         g.floorRayMinNormal = gl.at("floorRayMinNormal").get<double>();
+        g.keepMomentum = rulesVersion >= 3;
     }
     {
         const auto& neon = doc.at("neon");
@@ -522,6 +528,7 @@ AbilityStep ability_before_movement(AbilityState& state, const AbilityRules& rul
             step.glide.gliding = true;
             if (state.glideForce) {
                 step.glide.active = true;
+                step.glide.keepMomentum = glide.keepMomentum;
                 step.glide.baseSpeed = glide.baseSpeed;
                 step.glide.maxSpeedRatio = glide.maxSpeedRatio;
                 step.glide.maxDownwardSpeed = glide.maxDownwardSpeed;

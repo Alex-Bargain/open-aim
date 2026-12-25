@@ -5,6 +5,7 @@
     "crouch, eye, capsule": "app/site/next/js/BiMsX6Xn.js (beautified 2964-2978, 4482-4496, 6527-6533) @f74986c",
     "look": "app/site/next/js/BiMsX6Xn.js (beautified 1482, 6527-6573) @f74986c",
     "abilities.jett": "app/site/local/jett-kit.mjs, jett-glide.mjs; app/site/next/js/CnrSARj_.js (SA, UA constants and EP/IP/PP) @f74986c; app/site/local/jett-movement-tuning.mjs:7 @91eb5be",
+    "abilities.jett.bladestormTimers": "valorant.gs agent data build 13.11: FirstEquipDelayState 1.02 s, EquipNormalDelayState 0.5 s, UnequipDelayState 0.167 s, BurstCommitState 0.45 s; public Blade Storm rules: 5 knives, single-fire kill refills all 5, burst throws the rest without refill",
     "abilities.neon": "app/site/local/neon-kit.mjs (neonTuning, stepNeon) @f74986c",
     "abilities.chamber": "app/site/local/chamber-kit.mjs, weapon-loadout.mjs; app/site/next/js/CnrSARj_.js (chamber-kit-v1) @f74986c"
   },
@@ -84,6 +85,10 @@
       "bladestorm": true,
       "bladestormWeapon": "bladestorm",
       "bladestormKnives": 5,
+      "bladestormFirstEquipSeconds": 1.02,
+      "bladestormEquipSeconds": 0.5,
+      "bladestormEmptySingleSeconds": 0.167,
+      "bladestormEmptyBurstSeconds": 0.45,
       "cloudburst": {
         "commitSeconds": 0.15, "castBlockSeconds": 0.4, "fuseSeconds": 2,
         "expandSeconds": 0.6, "lifeSeconds": 2.5, "telegraphSeconds": 0.75,

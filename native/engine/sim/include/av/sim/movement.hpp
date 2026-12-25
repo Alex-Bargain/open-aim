@@ -71,6 +71,8 @@ struct MovementPose {
 struct GlideForce {
     bool gliding = false;
     bool active = false;
+    // jett-glide-momentum-v1: keep speed above the glide cap while a direction is held.
+    bool keepMomentum = false;
     double baseSpeed = 0;
     double maxSpeedRatio = 0;
     double maxDownwardSpeed = 0;

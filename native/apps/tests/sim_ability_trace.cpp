@@ -37,7 +37,10 @@ const std::vector<Scenario>& scenarios()
         {"jett-updraft", AgentId::jett, true, 220},
         {"jett-glide", AgentId::jett, true, 260},
         {"jett-dash-wall", AgentId::jett, true, 240, true},
-        {"jett-bladestorm", AgentId::jett, true, 340, false, true, 100},
+        // jett-ult-v2 (rules 3): knife ammo, holster and redraw, fresh cast, burst uses the rest.
+        {"jett-bladestorm", AgentId::jett, true, 520, false, true, 1000},
+        // jett-ult-v2 (rules 3): a single-fire kill refills all five, a burst kill never refills.
+        {"jett-bladestorm-kill", AgentId::jett, true, 360, false, true, 100},
         {"neon-sprint-slide", AgentId::neon, true, 260},
         {"neon-fire-holster", AgentId::neon, true, 140},
         {"chamber-swap", AgentId::chamber, true, 360, false, true, 1000},
@@ -123,8 +126,19 @@ DrillInput input_at(const Scenario& scenario, std::int64_t tick)
     } else if (name == "jett-dash-wall") {
         input.ability3 = tick == 1 || tick == 130;
     } else if (name == "jett-bladestorm") {
+        // Single throws at ticks 140 and 161; X at 180 with the knives out (no effect); holster
+        // at 190 and redraw with three knives at 200; three throws spend the cast; the fresh
+        // cast at 350 has five knives; the burst at 430 throws all five and never refills.
+        input.ultimate = tick == 1 || tick == 180 || tick == 200 || tick == 350;
+        input.fire = tick == 140 || tick == 161 || tick == 280 || tick == 301 || tick == 322;
+        input.weaponSelect = tick == 190;
+        input.alternate = tick == 430;
+        input.fire = input.fire || tick == 430;
+    } else if (name == "jett-bladestorm-kill") {
+        // Each single throw kills the 100 HP target and refills all five knives; the burst at
+        // 250 kills too but does not refill, so the knives run out and the rifle returns.
         input.ultimate = tick == 1;
-        input.fire = tick >= 140 && tick < 240;
+        input.fire = tick == 140 || tick == 161;
         input.alternate = tick == 250;
         input.fire = input.fire || tick == 250;
     } else if (name == "neon-sprint-slide") {
@@ -354,6 +368,12 @@ void write_all(const std::filesystem::path& directory)
                     {"seed", 8675309},
                     {"source", scenario.name == "jett-dash-wall"
                         ? "AimVal self-check; dash gain from app/site/local/jett-movement-tuning.mjs:7 @91eb5be"
+                        : scenario.name == "jett-bladestorm" || scenario.name == "jett-bladestorm-kill"
+                        ? "AimVal self-check; jett-ult-v2 Blade Storm knife rules and timers "
+                          "(valorant.gs build 13.11 agent data; public Blade Storm rules)"
+                        : scenario.name == "jett-glide"
+                        ? "AimVal self-check; jett-glide-momentum-v1; base values from "
+                          "app/site/local/jett-glide.mjs (glide-bp-v1) @f74986c"
                         : "app/site/local/jett-kit.mjs, jett-glide.mjs, "
                           "jett-movement-tuning.mjs, neon-kit.mjs, chamber-kit.mjs and "
                           "app/site/next/js/CnrSARj_.js @f74986c"}}.dump() << '\n';
