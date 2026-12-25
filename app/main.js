@@ -173,6 +173,10 @@ const KEY_LAYOUT_JS = fs.readFileSync(path.join(__dirname, "key-layout.js"), "ut
 const BUDDY_COLLECTION_JS = fs.readFileSync(path.join(__dirname, "buddy-collection.js"), "utf-8");
 // aim-rush-bots-v1: BOTS < n > row under the rank badge on the Aim Rush Layout 1 / 2 cards (aim-rush-bots-ui.js).
 const AIM_RUSH_BOTS_JS = fs.readFileSync(path.join(__dirname, "aim-rush-bots-ui.js"), "utf-8");
+// bot-picks-v1 (25 Dec 2026): BOTS button + checklist on the lobby drill cards (bot-picker-ui.js).
+const BOT_PICKER_JS = fs.readFileSync(path.join(__dirname, "bot-picker-ui.js"), "utf-8");
+// default-smokes-v1 (25 Dec 2026): a default-smokes switch for each map under the map strip (default-smokes-ui.js).
+const DEFAULT_SMOKES_UI_JS = fs.readFileSync(path.join(__dirname, "default-smokes-ui.js"), "utf-8");
 const AIMVAL_CARD_JS = fs.readFileSync(path.join(__dirname, "aimval-card.js"), "utf-8"); // aimval-card-v1
 const PLAYER_TOOLS_JS = fs.readFileSync(path.join(__dirname, "player-tools.js"), "utf-8");
 
@@ -299,6 +303,8 @@ const UI_SCRIPTS = [
   ["KEY LAYOUT", KEY_LAYOUT_JS],
   ["BUDDY COLLECTION", BUDDY_COLLECTION_JS],
   ["AIM RUSH BOTS", AIM_RUSH_BOTS_JS],
+  ["BOT PICKER", BOT_PICKER_JS],
+  ["DEFAULT SMOKES", DEFAULT_SMOKES_UI_JS],
   ["MATCH LOBBY", MATCH_LOBBY_JS],
   ["NATIVE ROUND", NATIVE_ROUND_UI_JS],
   ["PLAYLIST", PLAYLIST_JS],
@@ -698,6 +704,8 @@ function saveEnemyRanks() {
 // aim-rush-bots-v1: bot count picked on the Aim Rush cards (aim-rush-room.js), { shareCode: { bots } }.
 const aimRushRoom = require("./aim-rush-room.js");
 const drillTweaks = require("./drill-tweaks.js"); // drill-tweaks-v1: round length + headshots only, per drill
+const botPicks = require("./bot-picks.js"); // bot-picks-v1: bots switched off per drill
+const defaultSmokes = require("./default-smokes.js"); // default-smokes-v1: the standard smokes of each map's sites
 // score-gate-v1 (16 Dec 2026, user: changed drills must never reach the Workshop leaderboard): what was changed in
 // a drill when the game last asked for it (enemy rank, round length, headshots only, tracking speed/distance/movement,
 // AIR TRACKING bots). The same scene address serves the Workshop page and My scenarios / playlists, so a pick made in
@@ -723,6 +731,9 @@ function drillChanges(code, scene) {
   if (t.seconds) out.push("round length was changed");
   if (t.heads) out.push("headshots only is on");
   if (t.trBots || t.trSpeed || t.trDist || t.trMove) out.push("tracking settings were changed");
+  if (botPickPicks[code] && Array.isArray(botPickPicks[code].off) && botPickPicks[code].off.length) out.push("bots were turned off");
+  const tsItem = trainingSet.items.find((i) => i.shareCode === code);
+  if (tsItem && tsItem.mapId && defaultSmokeOn[tsItem.mapId] && trainingSet.scenes[code] && defaultSmokes.apply(trainingSet.scenes[code], defaultSmokeOn) !== trainingSet.scenes[code]) out.push("default smokes are on");
   return out;
 }
 const DRILL_TWEAKS_FILE = path.join(app.getPath("userData"), "drill-tweaks.json");
@@ -731,6 +742,12 @@ try { drillTweakPicks = JSON.parse(fs.readFileSync(DRILL_TWEAKS_FILE, "utf-8")) 
 const AIM_RUSH_ROOM_FILE = path.join(app.getPath("userData"), "aim-rush-room.json");
 let aimRushPicks = {};
 try { aimRushPicks = JSON.parse(fs.readFileSync(AIM_RUSH_ROOM_FILE, "utf-8")) || {}; } catch {}
+const BOT_PICKS_FILE = path.join(app.getPath("userData"), "bot-picks.json");
+let botPickPicks = {};
+try { botPickPicks = JSON.parse(fs.readFileSync(BOT_PICKS_FILE, "utf-8")) || {}; } catch {}
+const DEFAULT_SMOKES_FILE = path.join(app.getPath("userData"), "default-smokes.json");
+let defaultSmokeOn = {};
+try { defaultSmokeOn = defaultSmokes.clean(JSON.parse(fs.readFileSync(DEFAULT_SMOKES_FILE, "utf-8"))); } catch {}
 
 function sendJson(req, res, value) {
   const body = Buffer.from(JSON.stringify(value), "utf-8");
@@ -1149,6 +1166,41 @@ async function handle(req, res) {
     sendJson(req, res, { tweaks: drillTweaks.clean(drillTweakPicks[code]), lengths: drillTweaks.LENGTHS, tracking: drillTweaks.isTracking(trainingSet.scenes[code]) }); // tracking-settings-v1
     return;
   }
+  // bot-picks-v1: the lobby BOTS button: ?code=<drill> lists the scene's bot spots and the spots switched off;
+  // &set=<json> (X-Aim-Local header only) saves { off: [...] }.
+  if (requested === "/api/local/bot-picks") {
+    const code = url.searchParams.get("code") || "", set = url.searchParams.get("set");
+    if (!/^[a-f0-9]{16}$/i.test(code)) { res.writeHead(400).end(); return; }
+    const scene = trainingSet.scenes[code] || mine.find((e) => e.item.shareCode === code)?.scene || null;
+    const item = trainingSet.items.find((i) => i.shareCode === code);
+    if (set !== null) {
+      if (req.headers["x-aim-local"] !== "1") { res.writeHead(400).end(); return; }
+      if (!scene) { res.writeHead(404).end(); return; }
+      let pick;
+      try { pick = JSON.parse(set); } catch { res.writeHead(400).end(); return; }
+      const ids = new Set(botPicks.bots(scene).map((b) => b.id));
+      const clean = botPicks.clean(pick);
+      if (clean.off) clean.off = clean.off.filter((id) => ids.has(id));
+      if (!clean.off || !clean.off.length) delete clean.off;
+      if (Object.keys(clean).length) botPickPicks[code] = clean; else delete botPickPicks[code];
+      try { fs.writeFileSync(BOT_PICKS_FILE, JSON.stringify(botPickPicks)); } catch (err) { console.log(`BOT PICKS: ${err}`); }
+      sendJson(req, res, { code, mapId: item?.mapId || null, bots: botPicks.bots(scene), off: botPickPicks[code]?.off || [] });
+      return;
+    }
+    sendJson(req, res, { code, mapId: item?.mapId || null, bots: scene ? botPicks.bots(scene) : [], off: botPickPicks[code]?.off || [] });
+    return;
+  }
+  // default-smokes-v1: reads the map switches and the maps; ?map=<mapId>&set=on|off (X-Aim-Local only) saves one.
+  if (requested === "/api/local/default-smokes") {
+    const map = url.searchParams.get("map") || "", set = url.searchParams.get("set");
+    if (set !== null) {
+      if (req.headers["x-aim-local"] !== "1" || !defaultSmokes.MAPS[map] || !["on", "off"].includes(set)) { res.writeHead(400).end(); return; }
+      if (set === "on") defaultSmokeOn[map] = true; else delete defaultSmokeOn[map];
+      try { fs.writeFileSync(DEFAULT_SMOKES_FILE, JSON.stringify(defaultSmokeOn)); } catch (err) { console.log(`DEFAULT SMOKES: ${err}`); }
+    }
+    sendJson(req, res, { maps: defaultSmokes.list(), on: defaultSmokes.clean(defaultSmokeOn) });
+    return;
+  }
   if (requested === "/api/local/aim-rush-room") {
     const code = url.searchParams.get("code") || "", set = url.searchParams.get("set");
     if (!aimRushRoom.isCard(code)) { res.writeHead(404).end(); return; }
@@ -1249,6 +1301,8 @@ async function handle(req, res) {
     const online = !own && !bundled && !shipped && /^[a-f0-9]{16}$/i.test(code) ? await workshopRead("/v1/scenes/" + code) : null;
     let scene = own ? own.scene : bundled || online;
     if (bundled && aimRushRoom.isCard(code)) scene = aimRushRoom.apply(scene, aimRushPicks[code]); // aim-rush-bots-v1
+    if (bundled) scene = botPicks.apply(scene, botPickPicks[code]); // bot-picks-v1
+    if (bundled) scene = defaultSmokes.apply(scene, defaultSmokeOn); // default-smokes-v1
     if (bundled && drillNames[code]) scene = { ...scene, name: drillNames[code] }; // drill-names-v1
     if (scene) {
       servedChanges.set(code, drillChanges(code, scene)); // score-gate-v1

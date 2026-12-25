@@ -737,6 +737,9 @@
   function paintStage() {
     if (S.map === PL) { PLX().stage(root.querySelector(".es-ml-plan"), root.querySelector(".es-ml-foot")); return; } // playlist-v3
     const foot = root.querySelector(".es-ml-foot"), g = sel();
+    // bot-picks-v2 / default-smokes-v2: other lobby scripts (extensions) read the selected drill and its map here.
+    if (g) { root.dataset.drill = g.code; root.dataset.mapId = g.v.mapId || ""; }
+    else { delete root.dataset.drill; delete root.dataset.mapId; }
     if (!g) { foot.replaceChildren(); root.querySelector(".es-ml-plan").replaceChildren(); return; }
     const who = el("div", "es-ml-who"), title = groupName("h1", g);
     title.title = desc(g.v);
