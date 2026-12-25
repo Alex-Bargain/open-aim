@@ -198,6 +198,10 @@ and [docs/scenario-format.md](docs/scenario-format.md).
 
 Port 8000 taken? Start it with `--port=8001`.
 
+On Windows, double-click `Start openVaim in Browser.bat` for a one-click try: it does the same setup,
+starts the source app and opens `http://127.0.0.1:8137/aim` in your default browser. Rounds there run on
+the web 3D engine, and the app window stays open as the local server.
+
 ## Code signing policy
 
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).

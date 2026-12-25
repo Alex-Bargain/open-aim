@@ -3,6 +3,11 @@ setlocal EnableExtensions DisableDelayedExpansion
 title openVaim - Source
 set "CHECK_ONLY="
 if /i "%~1"=="--check" set "CHECK_ONLY=1"
+rem Browser preview mode: Start openVaim in Browser.bat calls this file with --browser.
+rem It skips the native-rounds warning; browser rounds use the web 3D engine.
+set "BROWSER_MODE="
+if /i "%~1"=="--browser" set "BROWSER_MODE=1"
+if /i "%~2"=="--browser" set "BROWSER_MODE=1"
 set "SOURCE=%~dp0"
 pushd "%SOURCE%app" || goto :wrongfolder
 set "ELECTRON_RUN_AS_NODE="
@@ -46,9 +51,9 @@ if not exist "%AIM_NATIVE_EXE%" set "ROUNDS=missing native build"
 if not defined AIM_NATIVE_ROOT set "ROUNDS=missing native asset packs"
 if defined AIM_NATIVE_ROOT if not exist "%AIM_NATIVE_ROOT%\assets-local\content\maps\ascent.pack" set "ROUNDS=missing native map packs"
 if defined AIM_NATIVE_ROOT if not exist "%AIM_NATIVE_ROOT%\assets-local\content\viewmodels\default-vandal.pack" set "ROUNDS=missing native viewmodel packs"
-echo Native rounds - %ROUNDS%
+if not defined BROWSER_MODE echo Native rounds - %ROUNDS%
 if defined CHECK_ONLY goto :check
-if not "%ROUNDS%"=="ready" (
+if not "%ROUNDS%"=="ready" if not defined BROWSER_MODE (
     echo The menu can open, but rounds need the native build and assets.
     pause
 )

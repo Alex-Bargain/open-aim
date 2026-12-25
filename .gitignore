@@ -29,6 +29,9 @@ Desktop.ini
 /app/dist*/
 /app/build/vc-runtime/
 
+# Source-run profile, backups, performance runs and local scratch (test harness, screenshots)
+/test-data/
+
 # Only skin content is eligible for review. Never publish user receipts or updater state.
 /CustomSkins/**
 !/CustomSkins/**/
