@@ -1,0 +1,308 @@
+{
+ "item": {
+  "createTime": "2026-12-25 12:00:00",
+  "description": "Rush B: push straight in from B Long onto B Site. 6 bots hold the lane and the site spots. 60 seconds. Bots shoot back.",
+  "docBytes": 2829,
+  "featured": false,
+  "mapId": "duality",
+  "name": "Bind — B Site Rush",
+  "parSeconds": null,
+  "playCount": 0,
+  "sceneKey": "set-ed98fe4ea54ad8bb",
+  "shareCode": "ed98fe4ea54ad8bb",
+  "sort": 0,
+  "status": 1,
+  "type": "aim",
+  "updateTime": "2026-12-25 12:00:00"
+ },
+ "scene": {
+  "authorNickname": "open-aim",
+  "authorUid": "local",
+  "blockCount": 3,
+  "createTime": "2026-12-25 12:00:00",
+  "description": "Rush B: push straight in from B Long onto B Site. 6 bots hold the lane and the site spots. 60 seconds. Bots shoot back.",
+  "docBytes": 2829,
+  "name": "Bind — B Site Rush",
+  "playCount": 0,
+  "sceneHash": "ed98fe4ea54ad8bb",
+  "sceneKey": "set-ed98fe4ea54ad8bb",
+  "schemaVersion": 2,
+  "shareCode": "ed98fe4ea54ad8bb",
+  "updateTime": "2026-12-25 12:00:00",
+  "doc": {
+   "schemaVersion": 2,
+   "meta": {
+    "id": "set-ed98fe4ea54ad8bb",
+    "name": "Bind — B Site Rush",
+    "seed": 249139172,
+    "createdAt": 0
+   },
+   "environment": {
+    "skyColor": "#ffffff",
+    "fogNear": 20,
+    "fogFar": 40,
+    "ambientIntensity": 1,
+    "keyLightIntensity": 1,
+    "lightingVersion": 2,
+    "fogEnabled": false,
+    "map": "duality"
+   },
+   "blocks": [
+    {
+     "id": "block-1",
+     "shape": "box",
+     "position": {
+      "x": 26.1,
+      "y": 2.5,
+      "z": -52.6
+     },
+     "rotationY": 0,
+     "size": {
+      "x": 10,
+      "y": 3,
+      "z": 1
+     },
+     "color": "#3a4753",
+     "collidable": true,
+     "bulletCollidable": false,
+     "transparent": true
+    },
+    {
+     "id": "block-2",
+     "shape": "box",
+     "position": {
+      "x": 34.4,
+      "y": 2.5234233140945435,
+      "z": -60.4
+     },
+     "rotationY": 0,
+     "size": {
+      "x": 1,
+      "y": 3,
+      "z": 10
+     },
+     "color": "#3a4753",
+     "collidable": true,
+     "bulletCollidable": false,
+     "transparent": true
+    },
+    {
+     "id": "block-3",
+     "shape": "box",
+     "position": {
+      "x": -1.4,
+      "y": 3.832086141131223,
+      "z": -75.5
+     },
+     "rotationY": 0,
+     "size": {
+      "x": 1,
+      "y": 3,
+      "z": 5
+     },
+     "color": "#3a4753",
+     "collidable": true,
+     "bulletCollidable": false,
+     "transparent": true
+    }
+   ],
+   "playerSpawn": {
+    "position": {
+     "x": -57,
+     "y": 1,
+     "z": -65
+    },
+    "yaw": 0
+   },
+   "spawners": [
+    {
+     "id": "spawner-1",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -68.1,
+      "y": 3.3,
+      "z": -86.6
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Long 1"
+    },
+    {
+     "id": "spawner-2",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -56.7,
+      "y": 1,
+      "z": -65
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Fountain 1"
+    },
+    {
+     "id": "spawner-3",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -25.4,
+      "y": 5.43,
+      "z": -85.47
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Exit 1"
+    },
+    {
+     "id": "spawner-4",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -24,
+      "y": 2.2,
+      "z": -64
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Side path 1"
+    },
+    {
+     "id": "spawner-5",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -39.2,
+      "y": 5.04,
+      "z": -76.4
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Short 1"
+    },
+    {
+     "id": "spawner-6",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -45.5,
+      "y": 3.39,
+      "z": -113
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Site 1"
+    }
+   ],
+   "actors": [
+    {
+     "id": "actor-1",
+     "name": "Armed static non-respawning bot",
+     "body": {
+      "shape": "humanoid",
+      "headSize": 1,
+      "bodyWidth": 0.44,
+      "bodyHeight": 0,
+      "look": "kr",
+      "weapon": "vandal"
+     },
+     "color": "#ff4655",
+     "behaviors": [
+      {
+       "kind": "respawn",
+       "delay": [
+        0.4,
+        0.9
+       ],
+       "mode": "never"
+      },
+      {
+       "kind": "shooter",
+       "difficulty": "hard",
+       "reaction": [
+        0.34,
+        0.44
+       ],
+       "cadence": "weapon",
+       "aimErrorDeg": 2.8,
+       "maxRangeM": 80,
+       "engage": "stop",
+       "resumeDelay": [
+        0.4,
+        0.8
+       ]
+      }
+     ]
+    }
+   ],
+   "rules": {
+    "duration": 60,
+    "scoring": "clicking",
+    "weapon": "vandal",
+    "playerMovable": true,
+    "fireMode": "hold",
+    "playerDeath": "endRound"
+   }
+  }
+ }
+}

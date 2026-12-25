@@ -1,0 +1,249 @@
+{
+ "item": {
+  "createTime": "2026-12-25 12:00:00",
+  "description": "Split A: two lanes (A Main and A Hall against A Door and A Rope) close on A Site. 6 bots hold the flank and the site spots. 60 seconds. Bots shoot back.",
+  "docBytes": 2209,
+  "featured": false,
+  "mapId": "canyon",
+  "name": "Fracture — A Site Split",
+  "parSeconds": null,
+  "playCount": 0,
+  "sceneKey": "set-0875783509579035",
+  "shareCode": "0875783509579035",
+  "sort": 1,
+  "status": 1,
+  "type": "aim",
+  "updateTime": "2026-12-25 12:00:00"
+ },
+ "scene": {
+  "authorNickname": "open-aim",
+  "authorUid": "local",
+  "blockCount": 0,
+  "createTime": "2026-12-25 12:00:00",
+  "description": "Split A: two lanes (A Main and A Hall against A Door and A Rope) close on A Site. 6 bots hold the flank and the site spots. 60 seconds. Bots shoot back.",
+  "docBytes": 2209,
+  "name": "Fracture — A Site Split",
+  "playCount": 0,
+  "sceneHash": "0875783509579035",
+  "sceneKey": "set-0875783509579035",
+  "schemaVersion": 2,
+  "shareCode": "0875783509579035",
+  "updateTime": "2026-12-25 12:00:00",
+  "doc": {
+   "schemaVersion": 2,
+   "meta": {
+    "id": "set-0875783509579035",
+    "name": "Fracture — A Site Split",
+    "seed": 8869763,
+    "createdAt": 0
+   },
+   "environment": {
+    "skyColor": "#111820",
+    "fogNear": 14,
+    "fogFar": 33,
+    "ambientIntensity": 2,
+    "keyLightIntensity": 3,
+    "fogEnabled": false,
+    "map": "canyon"
+   },
+   "blocks": [],
+   "playerSpawn": {
+    "position": {
+     "x": 7,
+     "y": 4,
+     "z": -131
+    },
+    "yaw": 4.66
+   },
+   "spawners": [
+    {
+     "id": "spawner-1",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": 19.45,
+      "y": 6.36,
+      "z": -61.11
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "A Door 1"
+    },
+    {
+     "id": "spawner-2",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": 13.97,
+      "y": 5.42,
+      "z": -68.28
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "A Rope 1"
+    },
+    {
+     "id": "spawner-3",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": 30.91,
+      "y": 5.8,
+      "z": -77.93
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "A Site 1"
+    },
+    {
+     "id": "spawner-4",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": 26.49,
+      "y": 8.8,
+      "z": -90.25
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "A Drop 1"
+    },
+    {
+     "id": "spawner-5",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": 12.58,
+      "y": 5.66,
+      "z": -113.53
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "A Dish 1"
+    },
+    {
+     "id": "spawner-6",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": 7.2,
+      "y": 3.98,
+      "z": -131
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "A Gate 1"
+    }
+   ],
+   "actors": [
+    {
+     "id": "actor-1",
+     "name": "Armed static non-respawning bot",
+     "body": {
+      "shape": "humanoid",
+      "headSize": 1,
+      "bodyWidth": 0.44,
+      "bodyHeight": 0,
+      "look": "kr",
+      "weapon": "vandal"
+     },
+     "color": "#ff4655",
+     "behaviors": [
+      {
+       "kind": "respawn",
+       "delay": [
+        0.4,
+        0.9
+       ],
+       "mode": "never"
+      },
+      {
+       "kind": "shooter",
+       "difficulty": "hard",
+       "reaction": [
+        0.34,
+        0.44
+       ],
+       "cadence": "weapon",
+       "aimErrorDeg": 2.8,
+       "maxRangeM": 80,
+       "engage": "stop",
+       "resumeDelay": [
+        0.4,
+        0.8
+       ]
+      }
+     ]
+    }
+   ],
+   "rules": {
+    "duration": 60,
+    "scoring": "clicking",
+    "weapon": "vandal",
+    "playerMovable": true,
+    "fireMode": "hold",
+    "playerDeath": "endRound"
+   }
+  }
+ }
+}

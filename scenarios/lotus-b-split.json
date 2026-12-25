@@ -1,0 +1,282 @@
+{
+ "item": {
+  "createTime": "2026-12-25 12:00:00",
+  "description": "Split B: two lanes (B Main and B Pillars against A Side path and C Passage door) close on B Site. 5 bots hold the flank and the site spots. 60 seconds. Bots shoot back.",
+  "docBytes": 2521,
+  "featured": false,
+  "mapId": "jam",
+  "name": "Lotus — B Site Split",
+  "parSeconds": null,
+  "playCount": 0,
+  "sceneKey": "set-67d5f67b705508a7",
+  "shareCode": "67d5f67b705508a7",
+  "sort": 0,
+  "status": 1,
+  "type": "aim",
+  "updateTime": "2026-12-25 12:00:00"
+ },
+ "scene": {
+  "authorNickname": "open-aim",
+  "authorUid": "local",
+  "blockCount": 3,
+  "createTime": "2026-12-25 12:00:00",
+  "description": "Split B: two lanes (B Main and B Pillars against A Side path and C Passage door) close on B Site. 5 bots hold the flank and the site spots. 60 seconds. Bots shoot back.",
+  "docBytes": 2521,
+  "name": "Lotus — B Site Split",
+  "playCount": 0,
+  "sceneHash": "67d5f67b705508a7",
+  "sceneKey": "set-67d5f67b705508a7",
+  "schemaVersion": 2,
+  "shareCode": "67d5f67b705508a7",
+  "updateTime": "2026-12-25 12:00:00",
+  "doc": {
+   "schemaVersion": 2,
+   "meta": {
+    "id": "set-67d5f67b705508a7",
+    "name": "Lotus — B Site Split",
+    "seed": 108879719,
+    "createdAt": 0
+   },
+   "environment": {
+    "skyColor": "#111820",
+    "fogNear": 14,
+    "fogFar": 33,
+    "ambientIntensity": 1.55,
+    "keyLightIntensity": 2.2,
+    "fogEnabled": false,
+    "map": "jam"
+   },
+   "blocks": [
+    {
+     "id": "ground",
+     "shape": "plane",
+     "position": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "rotationY": 0,
+     "size": {
+      "x": 40,
+      "y": 0.4,
+      "z": 45
+     },
+     "color": "#18222b",
+     "collidable": true
+    },
+    {
+     "id": "block-1",
+     "shape": "box",
+     "position": {
+      "x": 13.7,
+      "y": 5.5,
+      "z": -15.5
+     },
+     "rotationY": 0,
+     "size": {
+      "x": 10,
+      "y": 5,
+      "z": 1
+     },
+     "color": "#3a4753",
+     "collidable": true,
+     "transparent": true,
+     "bulletCollidable": false
+    },
+    {
+     "id": "block-2",
+     "shape": "box",
+     "position": {
+      "x": 10.5,
+      "y": 3.5,
+      "z": -20.9
+     },
+     "rotationY": 0,
+     "size": {
+      "x": 1,
+      "y": 5,
+      "z": 10
+     },
+     "color": "#3a4753",
+     "collidable": true,
+     "bulletCollidable": false,
+     "transparent": true
+    }
+   ],
+   "playerSpawn": {
+    "position": {
+     "x": -14,
+     "y": 1.5,
+     "z": -24
+    },
+    "yaw": 0
+   },
+   "spawners": [
+    {
+     "id": "spawner-1",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": 21.3,
+      "y": 3,
+      "z": -61.5
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "A Side path 1"
+    },
+    {
+     "id": "spawner-2",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -20.5,
+      "y": 1.5,
+      "z": -53.5
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "C Passage door 1"
+    },
+    {
+     "id": "spawner-3",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": 10.6,
+      "y": 5,
+      "z": -73.9
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Upper level 1"
+    },
+    {
+     "id": "spawner-4",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": 8.3,
+      "y": 0.12,
+      "z": -65
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Site 1"
+    },
+    {
+     "id": "spawner-5",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -1,
+      "y": 2.03,
+      "z": -50.9
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Main 1"
+    }
+   ],
+   "actors": [
+    {
+     "id": "actor-1",
+     "name": "Armed static non-respawning bot",
+     "body": {
+      "shape": "humanoid",
+      "headSize": 1,
+      "bodyWidth": 0.44,
+      "bodyHeight": 0,
+      "look": "kr",
+      "weapon": "vandal"
+     },
+     "color": "#ff4655",
+     "behaviors": [
+      {
+       "kind": "respawn",
+       "delay": [
+        0.4,
+        0.9
+       ],
+       "mode": "never"
+      },
+      {
+       "kind": "shooter",
+       "difficulty": "hard",
+       "reaction": [
+        0.34,
+        0.44
+       ],
+       "cadence": "weapon",
+       "aimErrorDeg": 2.8,
+       "maxRangeM": 80,
+       "engage": "stop",
+       "resumeDelay": [
+        0.4,
+        0.8
+       ]
+      }
+     ]
+    }
+   ],
+   "rules": {
+    "duration": 60,
+    "scoring": "clicking",
+    "weapon": "vandal",
+    "playerMovable": true,
+    "fireMode": "hold",
+    "playerDeath": "endRound"
+   }
+  }
+ }
+}

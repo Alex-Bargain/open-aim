@@ -1,8 +1,8 @@
 {
  "item": {
   "createTime": "2026-12-01 12:00:00",
-  "description": "15 bots at random spots. Retake B site through Heaven.",
-  "docBytes": 5699,
+  "description": "15 bots at random spots. Retake B site through Heaven. Bots don't shoot.",
+  "docBytes": 5742,
   "featured": false,
   "mapId": "bonsai",
   "name": "Easy-Split — B retake via Heaven",
@@ -20,7 +20,7 @@
   "authorUid": "uncs",
   "blockCount": 3,
   "createTime": "2026-12-01 12:00:00",
-  "description": "15 bots at random spots. Retake B site through Heaven.",
+  "description": "15 bots at random spots. Retake B site through Heaven. Bots don't shoot.",
   "doc": {
    "schemaVersion": 2,
    "meta": {
@@ -517,22 +517,6 @@
         0.9
        ],
        "mode": "never"
-      },
-      {
-       "kind": "shooter",
-       "difficulty": "easy",
-       "reaction": [
-        0.75,
-        0.9
-       ],
-       "cadence": "weapon",
-       "aimErrorDeg": 7,
-       "maxRangeM": 80,
-       "engage": "stop",
-       "resumeDelay": [
-        0.4,
-        0.8
-       ]
       }
      ],
      "hitSlow": true
@@ -558,22 +542,6 @@
         0.9
        ],
        "mode": "never"
-      },
-      {
-       "kind": "shooter",
-       "difficulty": "easy",
-       "reaction": [
-        0.75,
-        0.9
-       ],
-       "cadence": "weapon",
-       "aimErrorDeg": 7,
-       "maxRangeM": 80,
-       "engage": "stop",
-       "resumeDelay": [
-        0.4,
-        0.8
-       ]
       }
      ],
      "hitSlow": true
@@ -610,7 +578,7 @@
     }
    }
   },
-  "docBytes": 5699,
+  "docBytes": 5742,
   "name": "Easy-Split — B retake via Heaven",
   "playCount": 7796,
   "sceneHash": "38ef05f71a785c60",

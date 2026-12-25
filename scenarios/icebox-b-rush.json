@@ -1,0 +1,250 @@
+{
+ "item": {
+  "createTime": "2026-12-25 12:00:00",
+  "description": "Rush B: push straight in from B Orange onto B Site. 6 bots hold the lane and the site spots. 60 seconds. Bots shoot back.",
+  "docBytes": 2225,
+  "featured": false,
+  "mapId": "port",
+  "name": "Icebox — B Site Rush",
+  "parSeconds": null,
+  "playCount": 0,
+  "sceneKey": "set-a19b119e22ef6a9e",
+  "shareCode": "a19b119e22ef6a9e",
+  "sort": 0,
+  "status": 1,
+  "type": "aim",
+  "updateTime": "2026-12-25 12:00:00"
+ },
+ "scene": {
+  "authorNickname": "open-aim",
+  "authorUid": "local",
+  "blockCount": 0,
+  "createTime": "2026-12-25 12:00:00",
+  "description": "Rush B: push straight in from B Orange onto B Site. 6 bots hold the lane and the site spots. 60 seconds. Bots shoot back.",
+  "docBytes": 2225,
+  "name": "Icebox — B Site Rush",
+  "playCount": 0,
+  "sceneHash": "a19b119e22ef6a9e",
+  "sceneKey": "set-a19b119e22ef6a9e",
+  "schemaVersion": 2,
+  "shareCode": "a19b119e22ef6a9e",
+  "updateTime": "2026-12-25 12:00:00",
+  "doc": {
+   "schemaVersion": 2,
+   "meta": {
+    "id": "set-a19b119e22ef6a9e",
+    "name": "Icebox — B Site Rush",
+    "seed": 169455897,
+    "createdAt": 0
+   },
+   "environment": {
+    "map": "port",
+    "skyColor": "#c9dbe6",
+    "fogNear": 20,
+    "fogFar": 200,
+    "fogEnabled": false,
+    "ambientIntensity": 1,
+    "keyLightIntensity": 1,
+    "lightingVersion": 2
+   },
+   "blocks": [],
+   "playerSpawn": {
+    "position": {
+     "x": -12,
+     "y": 1,
+     "z": 13
+    },
+    "yaw": 0
+   },
+   "spawners": [
+    {
+     "id": "spawner-1",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": 14.77,
+      "y": 5.37,
+      "z": 6.65
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Orange 1"
+    },
+    {
+     "id": "spawner-2",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": 2.74,
+      "y": 1.39,
+      "z": 24.15
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Blue 1"
+    },
+    {
+     "id": "spawner-3",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": 39.57,
+      "y": 2.05,
+      "z": -22.52
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Snowman 1"
+    },
+    {
+     "id": "spawner-4",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": 30.62,
+      "y": 4.82,
+      "z": 30.31
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Kitchen 1"
+    },
+    {
+     "id": "spawner-5",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": 44,
+      "y": 4.14,
+      "z": 14.25
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Hut 1"
+    },
+    {
+     "id": "spawner-6",
+     "kind": "fixed",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": 23.9,
+      "y": 1.24,
+      "z": -17.6
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "maxAlive": 1,
+     "spawnDelay": [
+      0.2,
+      0.5
+     ],
+     "faceTarget": true,
+     "groundSnap": true,
+     "name": "B Site 1"
+    }
+   ],
+   "actors": [
+    {
+     "id": "actor-1",
+     "name": "Armed static non-respawning bot",
+     "body": {
+      "shape": "humanoid",
+      "headSize": 1,
+      "bodyWidth": 0.44,
+      "bodyHeight": 0,
+      "look": "kr",
+      "weapon": "vandal"
+     },
+     "color": "#ff4655",
+     "behaviors": [
+      {
+       "kind": "respawn",
+       "delay": [
+        0.4,
+        0.9
+       ],
+       "mode": "never"
+      },
+      {
+       "kind": "shooter",
+       "difficulty": "hard",
+       "reaction": [
+        0.34,
+        0.44
+       ],
+       "cadence": "weapon",
+       "aimErrorDeg": 2.8,
+       "maxRangeM": 80,
+       "engage": "stop",
+       "resumeDelay": [
+        0.4,
+        0.8
+       ]
+      }
+     ]
+    }
+   ],
+   "rules": {
+    "duration": 60,
+    "scoring": "clicking",
+    "weapon": "vandal",
+    "playerMovable": true,
+    "fireMode": "hold",
+    "playerDeath": "endRound"
+   }
+  }
+ }
+}

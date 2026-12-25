@@ -2,7 +2,7 @@
  "item": {
   "createTime": "2026-12-01 12:00:00",
   "description": "A Short only. Bots don't shoot. Basic angles.",
-  "docBytes": 6198,
+  "docBytes": 6289,
   "featured": false,
   "mapId": "triad",
   "name": "Easy-Haven — A Short attack, pre-aim",
@@ -631,22 +631,6 @@
         0.9
        ],
        "mode": "never"
-      },
-      {
-       "kind": "shooter",
-       "difficulty": "easy",
-       "reaction": [
-        0.75,
-        0.9
-       ],
-       "cadence": "weapon",
-       "aimErrorDeg": 7,
-       "maxRangeM": 80,
-       "engage": "stop",
-       "resumeDelay": [
-        0.4,
-        0.8
-       ]
       }
      ]
     }
@@ -660,7 +644,7 @@
     "playerDeath": "endRound"
    }
   },
-  "docBytes": 6198,
+  "docBytes": 6289,
   "name": "Easy-Haven — A Short attack, pre-aim",
   "playCount": 29886,
   "sceneHash": "9a6501be8add7393",
