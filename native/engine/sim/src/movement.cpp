@@ -14,6 +14,12 @@ using movement_math::pi;
 
 // port: app/site/local/jett-glide.mjs (stepGlideVelocity) @f74986c
 // Runs after gravity inside the movement step, then air acceleration is skipped.
+// GetDesiredVelocity: (CurrentAcceleration * BaseGlideSpeed).xy, FMax(Velocity.Z, MaxDownwardSpeed).
+// jett-glide-momentum-v1 (rules >= 3): the 0.8 MaxSpeed modifier caps the steady glide speed; it
+// does not brake speed the player already has. Unreal air movement clamps to the larger of the
+// cap and the current speed, so holding a direction never slows a glide that started faster than
+// the cap (Updraft air strafe, Tailwind, jump momentum). The force still steers at most
+// maxAcceleration toward the held direction, and with no direction it brakes to a stop.
 void glide_velocity(PlayerState& player, const MovementInput& input, double runSpeed,
                     const GlideForce& glide)
 {
@@ -27,8 +33,14 @@ void glide_velocity(PlayerState& player, const MovementInput& input, double runS
     if (length > 0) {
         const double right = input.strafe / length;
         const double forward = input.forward / length;
-        wishX = (std::cos(input.view.yaw) * right - std::sin(input.view.yaw) * forward) * speed;
-        wishZ = (-std::sin(input.view.yaw) * right - std::cos(input.view.yaw) * forward) * speed;
+        const double dirX = std::cos(input.view.yaw) * right - std::sin(input.view.yaw) * forward;
+        const double dirZ = -std::sin(input.view.yaw) * right - std::cos(input.view.yaw) * forward;
+        double target = speed * std::min(1.0, length);
+        if (glide.keepMomentum) {
+            target = std::max(target, player.velocity.x * dirX + player.velocity.z * dirZ);
+        }
+        wishX = dirX * target;
+        wishZ = dirZ * target;
     }
     const double wishY = std::max(player.velocity.y, glide.maxDownwardSpeed);
     double fx = (wishX - player.velocity.x) * glide.response;

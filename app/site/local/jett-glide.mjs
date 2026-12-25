@@ -8,6 +8,11 @@
 //  GetAppliedForce:   ClampVectorSize((desired - Velocity) * ForceMultiplier, 0, MaxForce)
 // Not in the Blueprint (native ShooterCharacterMovement, assumed): acceleration = input direction (unit),
 // force is applied as velocity += force * dt after gravity.
+// glide-momentum-v1: the 0.8 MaxSpeed modifier caps the steady glide speed; it does not brake speed
+// the player already has. Unreal air movement clamps to the larger of the cap and the current speed,
+// so holding a direction never slows a glide that started faster than the cap (Updraft air strafe,
+// Tailwind, jump momentum). The force still steers at most maxAcceleration toward the held
+// direction, and with no direction it brakes to a stop.
 export const glideTuning=Object.freeze({gravityScale:.06,maxSpeedRatio:.8,baseSpeed:5.2,
  maxDownwardSpeed:-2.1,maxAcceleration:5.5,response:30,minimumFloorDistance:.35,wallDisableSeconds:.1});
 export function stepGlideVelocity(p,input,dt,runSpeed,_gravity,_previousVertical){
@@ -16,8 +21,9 @@ export function stepGlideVelocity(p,input,dt,runSpeed,_gravity,_previousVertical
  const length=Math.hypot(input.strafe,input.forward);
  let wx=0,wy=0;
  if(length>0){const right=input.strafe/length,forward=input.forward/length;
-  wx=(Math.cos(p.yaw)*right-Math.sin(p.yaw)*forward)*speed;
-  wy=(-Math.sin(p.yaw)*right-Math.cos(p.yaw)*forward)*speed;
+  const dx=Math.cos(p.yaw)*right-Math.sin(p.yaw)*forward,dy=-Math.sin(p.yaw)*right-Math.cos(p.yaw)*forward;
+  const target=Math.max(speed*Math.min(1,length),p.velocity.x*dx+p.velocity.y*dy);
+  wx=dx*target;wy=dy*target;
  }
  const wz=Math.max(p.verticalVelocity,t.maxDownwardSpeed);
  let fx=(wx-p.velocity.x)*t.response,fy=(wy-p.velocity.y)*t.response,fz=(wz-p.verticalVelocity)*t.response;

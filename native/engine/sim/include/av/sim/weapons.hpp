@@ -71,13 +71,16 @@ struct TriggerRule {
 // replay-rules-v1 (19 Dec 2026): a recorded run only plays back right under the rules it was played
 // with. Raise this whenever a change alters how a round plays, and keep the old way for lower numbers.
 // 1: up to 1.6.1 (recordings without a number). 2: player-hit-slow-v1 and exact-fire-v1.
-inline constexpr int round_rules_version = 2;
+// 3: jett-ult-v2 (real Blade Storm knife ammo and timers) and jett-glide-momentum-v1.
+inline constexpr int round_rules_version = 3;
 
 class WeaponRules {
 public:
     [[nodiscard]] static WeaponRules load(const std::filesystem::path& weapons,
                                           const std::filesystem::path& movement,
                                           int rulesVersion = round_rules_version);
+    // replay-rules-v1: the rules version this set was loaded for (0 when built by hand).
+    [[nodiscard]] int rules_version() const;
     [[nodiscard]] const WeaponDefinition& weapon(std::string_view id) const;
     [[nodiscard]] double penetration_budget(Penetration profile) const;
     [[nodiscard]] double penetration_cost(unsigned surface, double meters) const;

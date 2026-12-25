@@ -608,7 +608,7 @@ struct DrillRound::State {
           drill(std::move(file)),
           rules(av::read_json(drillRules)),
           abilityRules(AbilityRules::load(
-              av::read_json(drillRules.parent_path() / "upstream.json"))),
+              av::read_json(drillRules.parent_path() / "upstream.json"), weapons.rules_version())),
           weapon(&weapons.weapon(drill.doc.rules.weapon)),
           gun(equip_weapon(*weapon)), baseWeapon(weapon), baseGun(gun), random(seed(options))
     {
@@ -891,7 +891,7 @@ struct DrillRound::State {
         }
     }
 
-    void end_ability_weapon()
+    void end_ability_weapon(std::string_view reason = "weapon")
     {
         if (!abilityWeaponActive) {
             return;
@@ -900,11 +900,14 @@ struct DrillRound::State {
         const auto slot = abilityWeaponId == abilityRules.jett.bladestormWeapon ? AbilitySlot::x
             : abilityWeaponId == abilityRules.chamber.headhunterWeapon ? AbilitySlot::q
                                                                        : AbilitySlot::x;
-        abilityEvents.push_back({AbilityEventType::end, slot, 0, "weapon"});
+        abilityEvents.push_back({AbilityEventType::end, slot, 0, reason});
         abilityWeaponActive = false;
         abilityWeaponId.clear();
         ability.bladestormActive = false;
         ability.chamberActive = false;
+        // jett-ult-v2: knives left in a cast stay on ability.blades; only the empty window resets.
+        ability.bladestormEmptyAt = -1;
+        ability.bladestormEmptyBurst = false;
         weapon = baseWeapon;
         gun = baseGun;
         if (weapon->id == "melee") {
@@ -926,7 +929,8 @@ struct DrillRound::State {
         ++equipCount;
     }
 
-    void begin_ability_weapon(std::string_view id, int ammo)
+    // readySeconds < 0 uses the weapon's own draw time (Chamber, older rules).
+    void begin_ability_weapon(std::string_view id, int ammo, double readySeconds = -1.0)
     {
         if (abilityWeaponActive) {
             save_ability_ammo();
@@ -941,8 +945,9 @@ struct DrillRound::State {
         weapon = &weapons.weapon(id);
         gun = equip_weapon(*weapon);
         gun.tick = tick;
+        const double ready = readySeconds >= 0 ? readySeconds : weapon->equipReadySeconds;
         gun.equipReadyTick = tick + static_cast<std::int64_t>(
-            std::ceil(weapon->equipReadySeconds * tick_rate - 1e-9));
+            std::ceil(ready * tick_rate - 1e-9));
         gun.magazine = ammo;
         abilityWeaponActive = true;
         abilityWeaponId = id;
@@ -950,6 +955,9 @@ struct DrillRound::State {
         ability.chamberActive = !ability.bladestormActive;
         if (ability.bladestormActive) {
             ability.bladeBurst = false;
+            ability.bladestormEmptyAt = -1;
+            ability.bladestormEmptyBurst = false;
+            ability.bladestormEquipped = true;
         }
         abilityEvents.push_back({AbilityEventType::swap,
             ability.bladestormActive ? AbilitySlot::x
@@ -961,15 +969,33 @@ struct DrillRound::State {
     void apply_ability_weapon(AbilityWeaponRequest request)
     {
         switch (request) {
-        case AbilityWeaponRequest::bladeStorm:
+        case AbilityWeaponRequest::bladeStorm: {
             if (!abilityRules.jett.bladestorm) {
                 return;
             }
-            if (!ability.bladestormActive && ability.blades <= 0) {
+            const auto& jett = abilityRules.jett;
+            if (!jett.bladestormFinite) {
+                // replay-rules-v1: older recordings keep the trainer's unlimited knives and X toggle.
+                if (!ability.bladestormActive && ability.blades <= 0) {
+                    return;
+                }
+                begin_ability_weapon(jett.bladestormWeapon, ability.blades);
+                break;
+            }
+            // jett-ult-v2: X with the knives in hand does nothing. Otherwise the knives left in
+            // this cast come back; a spent cast (0 knives) is a fresh cast of all five, and the
+            // first draw of the round uses the longer windup.
+            if (ability.bladestormActive) {
                 return;
             }
-            begin_ability_weapon(abilityRules.jett.bladestormWeapon, ability.blades);
+            if (ability.blades <= 0) {
+                ability.blades = jett.bladestormKnives;
+            }
+            const double ready = ability.bladestormEquipped ? jett.bladestormEquipSeconds
+                                                            : jett.bladestormFirstEquipSeconds;
+            begin_ability_weapon(jett.bladestormWeapon, ability.blades, ready);
             break;
+        }
         case AbilityWeaponRequest::chamberHeadhunter:
             if (!abilityRules.chamber.headhunter) {
                 return;
@@ -986,6 +1012,23 @@ struct DrillRound::State {
             break;
         default:
             break;
+        }
+    }
+
+    // jett-ult-v2: after the last knife the blades stay in hand for a short commit time, then
+    // the previous weapon returns (single 0.167 s, burst 0.45 s; wiki and UnequipDelayState).
+    void step_bladestorm_empty()
+    {
+        if (!abilityRules.jett.bladestormFinite || !ability.bladestormActive
+            || ability.blades > 0 || ability.bladestormEmptyAt < 0) {
+            return;
+        }
+        const auto& jett = abilityRules.jett;
+        const double seconds = ability.bladestormEmptyBurst ? jett.bladestormEmptyBurstSeconds
+                                                            : jett.bladestormEmptySingleSeconds;
+        const auto wait = static_cast<std::int64_t>(std::ceil(seconds * tick_rate - 1e-9));
+        if (tick - ability.bladestormEmptyAt >= wait) {
+            end_ability_weapon("empty");
         }
     }
 
@@ -3497,6 +3540,7 @@ struct DrillRound::State {
                 weapon->runSpeed);
         }
         apply_ability_weapon(abilityStep.weapon);
+        step_bladestorm_empty();
         for (const auto& event : abilityStep.events) {
             abilityEvents.push_back(event);
         }
@@ -3823,9 +3867,11 @@ struct DrillRound::State {
         if (shot) {
             if (ability.bladestormActive) {
                 // jett-ult-v1: port CnrSARj_.js YD (bsLastThrow, bsLastBurst).
-                const int beforeBlades = ability.blades > 0
-                    ? ability.blades : abilityRules.jett.bladestormKnives;
-                ability.bladeThrowIndex = abilityRules.jett.unlimited
+                // jett-ult-v2: beforeBlades is the count before this throw. Older rules keep
+                // the trainer's unlimited knives and cycle the viewmodel knife index.
+                const int beforeBlades = abilityRules.jett.bladestormFinite ? ability.blades
+                    : (ability.blades > 0 ? ability.blades : abilityRules.jett.bladestormKnives);
+                ability.bladeThrowIndex = !abilityRules.jett.bladestormFinite
                     ? (ability.bladeThrowIndex % 5) + 1
                     : std::clamp(6 - beforeBlades, 1, 5);
                 ability.bladeBurst = shot->knifeBurst;
@@ -3839,23 +3885,33 @@ struct DrillRound::State {
         if (abilityWeaponActive) {
             save_ability_ammo();
         }
-        // port: app/site/next/js/CnrSARj_.js (YD, unlimited Blade Storm) @f74986c
-        // Upstream forces jettRules unlimited, so every throw restores all five knives.
-        if (ability.bladestormActive && abilityRules.jett.unlimited) {
-            ability.blades = abilityRules.jett.bladestormKnives;
-            gun.magazine = ability.blades;
-        }
         const int tickKills = static_cast<int>(result.kills - killsBefore);
         if (tickKills > 0) {
             ability_on_kill(ability, abilityRules, tickKills, abilityEvents);
-            if (ability.bladestormActive && shot && !shot->knifeBurst) {
+        }
+        if (ability.bladestormActive && !abilityRules.jett.bladestormFinite) {
+            // replay-rules-v1: port CnrSARj_.js YD, upstream forces unlimited so every throw
+            // restores all five knives.
+            ability.blades = abilityRules.jett.bladestormKnives;
+            gun.magazine = ability.blades;
+            if (tickKills > 0 && shot && !shot->knifeBurst) {
                 abilityEvents.push_back({AbilityEventType::refill, AbilitySlot::x,
                                          ability.blades, "kill"});
             }
-        } else if (ability.bladestormActive && !abilityRules.jett.unlimited) {
+        } else if (ability.bladestormActive) {
+            // jett-ult-v2: the throw already took its knife from the magazine; a single-fire
+            // kill refilled the magazine to all five inside player_shot, a burst kill never
+            // refills. When the magazine is empty the knives stay in hand for the commit time.
             ability.blades = gun.magazine;
-            if (ability.blades <= 0) {
-                end_ability_weapon();
+            if (tickKills > 0 && shot && !shot->knifeBurst
+                && ability.blades >= abilityRules.jett.bladestormKnives) {
+                ability.bladestormEmptyAt = -1;
+                ability.bladestormEmptyBurst = false;
+                abilityEvents.push_back({AbilityEventType::refill, AbilitySlot::x,
+                                         ability.blades, "kill"});
+            } else if (ability.blades <= 0 && shot && ability.bladestormEmptyAt < 0) {
+                ability.bladestormEmptyAt = tick;
+                ability.bladestormEmptyBurst = shot->knifeBurst;
             }
         }
         if (ability.enabled && ability.agent == AgentId::iso) {
