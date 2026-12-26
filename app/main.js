@@ -21,6 +21,9 @@ if (!app.isPackaged) {
   process.env.AIM_PROFILE = path.join(TEST_ROOT, "test-data");
   process.env.AIM_PORT = "8137";
 }
+// browser-only-v1 (26 Dec 2026): Start openVaim in Browser.bat starts the local server with --serve-only.
+// No app window opens; the game page opens in the default browser instead.
+const SERVE_ONLY = !app.isPackaged && process.argv.includes("--serve-only");
 
 // Testing only: AIM_PROFILE=<folder> keeps all player data and backups in that folder,
 // so test runs never touch the real save.
@@ -2260,7 +2263,9 @@ app.whenReady().then(async () => {
     gameFilesWindow = await require("./game-files").ensure({ app, BrowserWindow, ipcMain,
       fetchImpl: testServer ? (url, init) => globalThis.fetch(String(url).replace("https://github.com", testServer), init) : globalThis.fetch });
   }
-  const skinProgress = require("./skin-progress.js").create(BrowserWindow);
+  const skinProgress = SERVE_ONLY
+    ? { signal: new AbortController().signal, update() {}, finish() {}, close() {} }
+    : require("./skin-progress.js").create(BrowserWindow);
   try {
     prepareLobbyScripts(await require("./custom-skins.js").prepare(app, skinProgress.update, skinProgress.signal));
   } finally {
@@ -2280,9 +2285,16 @@ app.whenReady().then(async () => {
     return;
   }
   registerSkinLibrary();
-  mainWindow = createWindow(ORIGIN + START_PATH);
   skinProgress.close();
   gameFilesWindow.close();
+  if (SERVE_ONLY) {
+    console.log(`openVaim is open in your browser: http://127.0.0.1:${PORT}${START_PATH}`);
+    console.log("Close this window to stop the local server.");
+    Promise.resolve(shell.openExternal(`http://127.0.0.1:${PORT}${START_PATH}`))
+      .catch((err) => console.error(`Could not open the browser: ${err?.message || err}`));
+    return;
+  }
+  mainWindow = createWindow(ORIGIN + START_PATH);
   // In-app updater (from 1.3.0): checks GitHub releases in the installed app only.
   require(process.platform === "darwin" ? "./mac-update" : "./release-updates").register(() => mainWindow);
   if (process.platform === "win32") require("./aimval-install").register(() => mainWindow); // aimval-install-v1
