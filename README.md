@@ -61,6 +61,7 @@
 - [Agents and skins](#agents-and-skins)
 - [Settings](#settings)
 - [Run from source](#run-from-source)
+- [Browser preview](#browser-preview)
 - [Code signing policy](#code-signing-policy)
 - [About](#about)
 
@@ -205,6 +206,22 @@ dependency `meshoptimizer` (`npm ci` in `app/`). `--ci` is the CI gate: every sp
 On Windows, double-click `Start openVaim in Browser.bat` for a one-click try: it does the same setup,
 starts the source app and opens `http://127.0.0.1:8137/aim` in your default browser. Rounds there run on
 the web 3D engine, and the app window stays open as the local server.
+
+## Browser preview
+
+A hosted preview of the lobby and the web 3D rounds is rebuilt on every push to `main` and deployed to
+GitHub Pages ([`.github/workflows/preview.yml`](.github/workflows/preview.yml)). Testers open a link: no install,
+no launcher. The trimmed site carries 4 maps and stays under the 1 GB Pages limit; with a map bucket
+(Cloudflare R2) set as `PREVIEW_MAP_BASE`, every map is in the lobby and the other maps load from the bucket.
+A map downloads once (72 to 88 MB) and stays in the browser cache for later visits. It runs the web 3D engine:
+for checking UI and content, not native FPS.
+
+```bash
+node scripts/build-preview.mjs     # preview-dist/ (--maps all, --map-base <url>)
+node scripts/serve-preview.mjs     # http://localhost:3000/
+```
+
+Setup, variables and limits: [docs/browser-preview.md](docs/browser-preview.md).
 
 ## Code signing policy
 
