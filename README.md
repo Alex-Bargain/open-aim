@@ -223,6 +223,9 @@ node scripts/serve-preview.mjs     # http://localhost:3000/
 
 Setup, variables and limits: [docs/browser-preview.md](docs/browser-preview.md).
 
+Browser checks can place the camera anywhere and freeze the round clock with URL parameters (`devpos`, `devyaw`,
+`devpitch`, `devtime`): [docs/dev-view.md](docs/dev-view.md).
+
 ## Code signing policy
 
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).

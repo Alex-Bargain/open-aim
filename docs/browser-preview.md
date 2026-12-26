@@ -54,6 +54,13 @@ node scripts/serve-preview.mjs          # http://localhost:3000/ opens /aim/
   modules it bundles (`drill-shuffle`, `drill-tweaks`, `enemy-rank`, `aim-rush-room`, `bot-picks`,
   `default-smokes`, `community-feed`).
 
+## Dev camera and frozen clock
+
+For browser checks and previews, the URL can place the camera and hold the round clock still:
+`/aim?pw=<code>&devpos=x,y,z&devyaw=deg&devpitch=deg&devtime=sec`, for example
+`/aim?pw=<code>&devpos=48.2,6.75,-64&devyaw=300&devpitch=-6&devtime=30`. The same parameters work in browser
+mode. Details: [dev-view.md](dev-view.md).
+
 ## Deploy on GitHub Pages
 
 1. Push to `main` (or run the Preview workflow by hand). It builds `_site`, uploads the map bucket when one is
