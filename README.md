@@ -200,7 +200,7 @@ Port 8000 taken? Start it with `--port=8001`.
 
 `node scripts/audit-smokes.mjs` checks the default smoke spots (`app/default-smokes.js`) against the real map
 mesh: collision floor, distance to a floor edge, and wall clip of the 4.1 m smoke ball. It needs the dev
-dependency `meshoptimizer` (`npm ci` in `app/`).
+dependency `meshoptimizer` (`npm ci` in `app/`). `--ci` is the CI gate: every spot must be on the floor and within the edge and wall-clip limits, except the known spots listed in the script, which must not get worse.
 
 On Windows, double-click `Start openVaim in Browser.bat` for a one-click try: it does the same setup,
 starts the source app and opens `http://127.0.0.1:8137/aim` in your default browser. Rounds there run on

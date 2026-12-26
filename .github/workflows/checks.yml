@@ -26,6 +26,15 @@ jobs:
       - run: npm ci
       - run: node node_modules/electron/install.js
       - run: npm test
+      # Scenario and default smoke spot audits, from the repository root (app/node_modules is installed above).
+      - name: Audit scenarios
+        working-directory: .
+        run: node scripts/audit-scenarios.mjs
+      # --ci: floor height for every spot; edge and wall-clip checks for every spot except the known spots in the
+      # script, which must not get worse (app/default-smokes.js, scripts/audit-smokes.mjs).
+      - name: Audit default smoke spots
+        working-directory: .
+        run: node scripts/audit-smokes.mjs --ci
 
   native-sim:
     runs-on: windows-latest

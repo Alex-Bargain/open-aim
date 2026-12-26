@@ -56,4 +56,34 @@ function apply(scene, pick) {
   return { ...scene, doc: typeof scene.doc === "string" ? JSON.stringify(doc) : doc };
 }
 
-module.exports = { clean, bots, apply };
+const API = "/api/local/bot-picks";
+
+// Lobby API (main.js): GET /api/local/bot-picks?code=<16 hex> lists the scene's fixed bot spots and the spots
+// switched off; &set=<json> { off: [...] } with the X-Aim-Local: 1 header keeps only the spots of this scene,
+// saves the pick in ctx.picks and calls ctx.save(). ctx = { trainingSet, mine, picks, save, sendJson }.
+// Returns true when the request was this route.
+function handle(requested, url, req, res, ctx) {
+  if (requested !== API) return false;
+  const code = url.searchParams.get("code") || "", set = url.searchParams.get("set");
+  if (!/^[a-f0-9]{16}$/i.test(code)) { res.writeHead(400).end(); return true; }
+  const scene = ctx.trainingSet.scenes[code] || ctx.mine.find((e) => e.item.shareCode === code)?.scene || null;
+  const item = ctx.trainingSet.items.find((i) => i.shareCode === code);
+  if (set !== null) {
+    if (req.headers["x-aim-local"] !== "1") { res.writeHead(400).end(); return true; }
+    if (!scene) { res.writeHead(404).end(); return true; }
+    let pick;
+    try { pick = JSON.parse(set); } catch { res.writeHead(400).end(); return true; }
+    const ids = new Set(bots(scene).map((b) => b.id));
+    const picked = clean(pick);
+    if (picked.off) picked.off = picked.off.filter((id) => ids.has(id));
+    if (!picked.off || !picked.off.length) delete picked.off;
+    if (Object.keys(picked).length) ctx.picks[code] = picked; else delete ctx.picks[code];
+    ctx.save();
+    ctx.sendJson(req, res, { code, mapId: item?.mapId || null, bots: bots(scene), off: ctx.picks[code]?.off || [] });
+    return true;
+  }
+  ctx.sendJson(req, res, { code, mapId: item?.mapId || null, bots: scene ? bots(scene) : [], off: ctx.picks[code]?.off || [] });
+  return true;
+}
+
+module.exports = { clean, bots, apply, handle };

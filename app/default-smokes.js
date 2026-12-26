@@ -179,4 +179,21 @@ function apply(scene, on) {
   return { ...scene, doc: typeof scene.doc === "string" ? JSON.stringify(doc) : doc };
 }
 
-module.exports = { MAPS, PROPS, clean, list, sitesFor, propsFor, apply };
+const API = "/api/local/default-smokes";
+
+// Lobby API (main.js): GET /api/local/default-smokes -> { maps, on }; ?map=<mapId>&set=on|off with the
+// X-Aim-Local: 1 header saves one switch in ctx.state and calls ctx.save(). ctx = { state, save, sendJson }.
+// Returns true when the request was this route.
+function handle(requested, url, req, res, ctx) {
+  if (requested !== API) return false;
+  const map = url.searchParams.get("map") || "", set = url.searchParams.get("set");
+  if (set !== null) {
+    if (req.headers["x-aim-local"] !== "1" || !Object.hasOwn(MAPS, map) || !["on", "off"].includes(set)) { res.writeHead(400).end(); return true; }
+    if (set === "on") ctx.state[map] = true; else delete ctx.state[map];
+    ctx.save();
+  }
+  ctx.sendJson(req, res, { maps: list(), on: clean(ctx.state) });
+  return true;
+}
+
+module.exports = { MAPS, PROPS, clean, list, sitesFor, propsFor, apply, handle };

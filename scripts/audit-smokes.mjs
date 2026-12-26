@@ -3,6 +3,8 @@
 //   node scripts/audit-smokes.mjs            all maps
 //   node scripts/audit-smokes.mjs --map jam  one map
 //   node scripts/audit-smokes.mjs --json     machine-readable result
+//   node scripts/audit-smokes.mjs --ci       CI gate (floor height, edge, wall clip): every spot must pass, except
+//                                            the KNOWN_BAD spots, which may not get worse
 // What is checked for every spot [callout, x, y, z, cuts]:
 //   1. floor   y is the collision floor at (x, z) (within 2 cm).
 //   2. ledge   the spot is at least 1.5 m from a drop of the same floor (no rim, ledge or small island).
@@ -15,7 +17,7 @@
 //      visible there (the engine has no wall clip; the ball is a sphere with depth test only).
 //   "wall-like" = face of a map node at least 2.2 m tall whose normal is not close to vertical (|ny| < 0.5);
 //   floors, ramps, ceilings and small props are not walls.
-// Exits 1 when a spot fails a check.
+// Exits 1 when a spot fails a check; with --ci, also when a spot gets worse than its budget or a KNOWN_BAD spot is gone.
 import fs from "fs";
 import path from "path";
 import { fileURLToPath, pathToFileURL } from "url";
@@ -33,6 +35,7 @@ const R = 4.1, LIFT = 0.65, TOL = 0.25, FLOOR_TOL = 0.02, EDGE_MIN = 1.5, LEAK_R
 const args = process.argv.slice(2);
 const onlyMap = args.includes("--map") ? args[args.indexOf("--map") + 1] : null;
 const asJson = args.includes("--json");
+const ci = args.includes("--ci");
 
 // ---------- GLB reader (meshopt compressed, quantized positions in UE cm) ----------
 const COMP = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
@@ -383,18 +386,62 @@ async function auditMap(mapId) {
   return rows;
 }
 
+// --ci: spots that still fail the edge or wall-clip check (26 Dec 2026 audit: no clean floor point near their
+// callout). Each may be no worse than its budget here (edge = lowest allowed m, poke = highest allowed m; a field
+// not given uses the normal limit); every other spot must pass all checks, and every spot must be on the floor.
+// A KNOWN_BAD spot that is no longer in the list fails too (update this table).
+const KNOWN_BAD = {
+  "duality|A|A – Lamps": { edge: 0.25, poke: 2.86 },
+  "duality|B|B – Window": { poke: 0.97 },
+  "duality|B|B – Hall": { poke: 1.89 },
+  "triad|A|A – Tower": { poke: 2.3 },
+  "triad|B|B – Back room": { poke: 3.97 },
+  "triad|B|Mid – Window": { poke: 2.13 },
+  "bonsai|A|A – Screens": { poke: 1.71 },
+  "port|B|Orange": { edge: 1, poke: 3.17 },
+  "canyon|B|B Canteen": { poke: 0.72 },
+  "plummet|A|A – Hall": { poke: 1.59 },
+  "plummet|B|B – Side path": { poke: 1.83 },
+  "pitt|A|A Secret": { poke: 3.56 },
+  "pitt|B|B Tower": { edge: 0.25 },
+  "pitt|B|B Tunnel": { poke: 3.37 },
+};
+
 const results = [];
 let failed = 0;
 for (const mapId of Object.keys(ds.MAPS)) {
   if (onlyMap && mapId !== onlyMap) continue;
   const rows = await auditMap(mapId);
   for (const r of rows) { results.push(r); if (!r.pass) failed++; }
-  if (!asJson) {
+  if (!asJson && !ci) {
     console.log(`== ${mapId}`);
     for (const r of rows) {
       console.log(`${r.pass ? "ok  " : "FAIL"} ${(r.site + " " + r.name).padEnd(26)} (${r.x},${r.y},${r.z}) floor=${r.floorOk ? "ok" : "BAD"} edge=${r.edge}${r.edge < EDGE_MIN ? "!" : ""} wallClip poke=${r.poke}${r.poke > TOL ? "!" : ""} pts=${r.leaks}${r.node ? " " + r.node + " @" + r.at.join(",") : ""}`);
     }
   }
+}
+if (ci) {
+  const bad = [], seen = new Set(), mapsRun = new Set(results.map((r) => r.map));
+  for (const r of results) {
+    const key = `${r.map}|${r.site}|${r.name}`;
+    seen.add(key);
+    const known = KNOWN_BAD[key] || {}, why = [];
+    if (!r.floorOk) why.push("floor height BAD");
+    if (r.edge < (known.edge ?? EDGE_MIN)) why.push(`edge ${r.edge} m < ${known.edge ?? EDGE_MIN} m`);
+    if (r.poke > (known.poke ?? TOL)) why.push(`wall clip poke ${r.poke} m > ${known.poke ?? TOL} m`);
+    if (why.length) bad.push(`${key} (${r.x},${r.y},${r.z}): ${why.join(", ")}`);
+  }
+  for (const key of Object.keys(KNOWN_BAD)) if (mapsRun.has(key.split("|")[0]) && !seen.has(key)) bad.push(`${key}: in KNOWN_BAD but not in the spot list (update the table)`);
+  const floorOk = results.filter((r) => r.floorOk).length, edgeOk = results.filter((r) => r.edge >= EDGE_MIN).length, wallOk = results.filter((r) => r.poke <= TOL).length;
+  const known = Object.keys(KNOWN_BAD).filter((k) => mapsRun.has(k.split("|")[0])).length;
+  console.log(`${results.length} smoke spots: floor height ok ${floorOk}/${results.length}; edge >= ${EDGE_MIN} m for ${edgeOk}/${results.length}; wall clip poke <= ${TOL} m for ${wallOk}/${results.length}; ${known} known spots with a budget.`);
+  if (bad.length) {
+    console.log(`\nSmoke spot audit FAILED (${bad.length}):`);
+    for (const b of bad) console.log("  " + b);
+    process.exit(1);
+  }
+  console.log("Smoke spot audit passed: every spot is on the floor and no spot is over its edge / wall-clip budget.");
+  process.exit(0);
 }
 if (asJson) console.log(JSON.stringify(results, null, 1));
 else console.log(`\n${results.length - failed}/${results.length} spots pass (floor ok, edge >= ${EDGE_MIN} m, wall clip poke <= ${TOL} m).`);
