@@ -14,7 +14,8 @@ const ROOT = path.resolve(__dirname, "..");
 const DIRS = ["app/site/next/js", "app/site/_assets/r20261021-1/next/js"];
 const MODULE = path.join(ROOT, "app/site/local/dev-view.mjs");
 const DEG = Math.PI / 180;
-const read = (dir, name) => fs.readFileSync(path.join(ROOT, dir, name), "utf8");
+// CRLF checkouts (Windows, .gitattributes "* text=auto") count the same: the bundle prefix ends with "\n".
+const read = (dir, name) => fs.readFileSync(path.join(ROOT, dir, name), "utf8").replace(/\r\n/g, "\n");
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-12, `${a} != ${b}`);
 
 let imports = 0;
