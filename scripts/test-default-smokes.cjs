@@ -49,7 +49,7 @@ test("lists every map with its sites, and nothing is on by default", async (t) =
     assert.ok(m.sites.length >= 2, m.mapId);
   }
   const spots = MAP_IDS.reduce((n, id) => n + Object.values(defaultSmokes.MAPS[id].sites).reduce((k, list) => k + list.length, 0), 0);
-  assert.equal(spots, 58); // 9 maps x 2 per site (40) + Fracture, Pearl, Summit x 3 per site (18)
+  assert.equal(spots, 52); // 12 maps, 2 smokes per site
   assert.deepEqual(body.on, {});
 });
 

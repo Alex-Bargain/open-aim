@@ -9,8 +9,9 @@
 // saved in docs/smoke-research/online). The smoke-map circles were registered to world coordinates
 // (docs/smoke-research), and every spot was re-checked against the real map mesh (the GLB the game draws) and
 // moved to the nearest clean floor point of the same cut where needed. x, z = world metres, y = collision floor
-// of the walk set pawn. Maps: 9 maps have the 2-per-site list (Ascent, Bind, Haven, Split, Icebox, Lotus, Sunset,
-// Corrode, Abyss). Fracture, Pearl and Summit keep their 3 old spots per site (not part of that research).
+// of the walk set pawn. v3 changed 9 maps (Ascent, Bind, Haven, Split, Icebox, Lotus, Sunset, Corrode, Abyss);
+// v4 (26 Dec 2026) gave Fracture, Pearl and Summit the same 2-per-site list and checks, so all 12 maps have
+// 2 spots per site (52 spots).
 //
 // The engine draws the Omen smoke as a plain 4.1 m ball (centre y + 0.65, no wall clip): every spot must pass
 // scripts/audit-smokes.mjs (y is the collision floor, the spot is at least 1.5 m from a floor edge, and the ball
@@ -61,8 +62,8 @@ const MAPS = {
   canyon: {
     name: "Fracture",
     sites: {
-      A: [["A Link", 15.5, 6.5, -83.5, "A Link"], ["A Rope", 10.59, 5.03, -66.63, "A Rope"], ["A Drop", 28.26, 8.53, -93.07, "A Drop"]],
-      B: [["B Generator", -31, 5.5, -84, "B Generator"], ["B Tower", -49, 10.36, -92.5, "B Tower"], ["B Canteen", -31.38, 5.5, -71.11, "B Canteen"]],
+      A: [["A – Rope", 10.59, 5.03, -66.63, "A Rope (blocks the way up to the high ground)"], ["A – Heaven", 15.5, 6.5, -83.5, "A Heaven (A Link: blocks the high ground over A Site)"]],
+      B: [["B – Generator", -40, 5.5, -84, "B Generator (blocks the middle route into B)"], ["B – Canteen", -33.5, 5, -69, "B Canteen (blocks the rotation from Canteen)"]],
     },
   },
   jam: {
@@ -90,15 +91,15 @@ const MAPS = {
   plummet: {
     name: "Summit",
     sites: {
-      A: [["A – Garden", 99.25, 1, -76.75, "A Art (Garden opening)"], ["A – Cave", 121.25, 1, -95.25, "A Cave"], ["A – Hall", 86, 1, -95.25, "A Hall"]],
-      B: [["B – Platform", 14.5, 5.5, -101.75, "B Tower (Platform)"], ["B – Side path", 37.75, 1, -75, "B Link (Side path)"], ["B – Gym", 31, 1, -105.25, "B Gym"]],
+      A: [["A – Art", 101, 1, -84, "A Art (opening from A Art into A Garden)"], ["A – Cave", 117.5, 1, -87, "A Cave (back of A Site)"]],
+      B: [["B – Tower", 12.5, 5.5, -101, "B Tower (high ground over B Site)"], ["B – Link", 26, 1, -78.5, "B Link (rotation from mid into B Site)"]],
     },
   },
   pitt: {
     name: "Pearl",
     sites: {
-      A: [["A Flowers", 49.5, 5.36, -56, "A Flowers"], ["A Link", 30, 5, -74.5, "A Link"], ["A Secret", 38.5, 3, -81.6, "A Secret"]],
-      B: [["B Tower", -34.4, 6.9, -66.9, "B Tower"], ["B Hall", -41, 8.82, -55.5, "B Hall"], ["B Tunnel", -44.2, 2.5, -78.7, "B Tunnel"]],
+      A: [["A – Secret", 44, 2, -90, "A Secret side (blocks the exit from A Flowers into A Site)"], ["A – Dugout", 50.5, 3, -83, "A Dugout (blocks the view from A Dugout into A Site)"]],
+      B: [["B – Tower", -25, 5.99, -72.5, "B Heaven (B Tower, blocks the high ground over B Site)"], ["B – Link", -28.5, 2.5, -54.5, "B Link (blocks the way in from Mid into B Site)"]],
     },
   },
   infinity: {
