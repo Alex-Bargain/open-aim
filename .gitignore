@@ -49,3 +49,6 @@ Desktop.ini
 /skin-update-report.json
 /.skin-updates/
 /.skin-feed-dev/
+
+# browser preview build output (scripts/build-preview.mjs)
+/preview-dist*/

@@ -745,9 +745,11 @@ try { aimRushPicks = JSON.parse(fs.readFileSync(AIM_RUSH_ROOM_FILE, "utf-8")) ||
 const BOT_PICKS_FILE = path.join(app.getPath("userData"), "bot-picks.json");
 let botPickPicks = {};
 try { botPickPicks = JSON.parse(fs.readFileSync(BOT_PICKS_FILE, "utf-8")) || {}; } catch {}
+function saveBotPicks() { try { fs.writeFileSync(BOT_PICKS_FILE, JSON.stringify(botPickPicks)); } catch (err) { console.log(`BOT PICKS: ${err}`); } }
 const DEFAULT_SMOKES_FILE = path.join(app.getPath("userData"), "default-smokes.json");
 let defaultSmokeOn = {};
 try { defaultSmokeOn = defaultSmokes.clean(JSON.parse(fs.readFileSync(DEFAULT_SMOKES_FILE, "utf-8"))); } catch {}
+function saveDefaultSmokes() { try { fs.writeFileSync(DEFAULT_SMOKES_FILE, JSON.stringify(defaultSmokeOn)); } catch (err) { console.log(`DEFAULT SMOKES: ${err}`); } }
 
 function sendJson(req, res, value) {
   const body = Buffer.from(JSON.stringify(value), "utf-8");
@@ -1168,39 +1170,9 @@ async function handle(req, res) {
   }
   // bot-picks-v1: the lobby BOTS button: ?code=<drill> lists the scene's bot spots and the spots switched off;
   // &set=<json> (X-Aim-Local header only) saves { off: [...] }.
-  if (requested === "/api/local/bot-picks") {
-    const code = url.searchParams.get("code") || "", set = url.searchParams.get("set");
-    if (!/^[a-f0-9]{16}$/i.test(code)) { res.writeHead(400).end(); return; }
-    const scene = trainingSet.scenes[code] || mine.find((e) => e.item.shareCode === code)?.scene || null;
-    const item = trainingSet.items.find((i) => i.shareCode === code);
-    if (set !== null) {
-      if (req.headers["x-aim-local"] !== "1") { res.writeHead(400).end(); return; }
-      if (!scene) { res.writeHead(404).end(); return; }
-      let pick;
-      try { pick = JSON.parse(set); } catch { res.writeHead(400).end(); return; }
-      const ids = new Set(botPicks.bots(scene).map((b) => b.id));
-      const clean = botPicks.clean(pick);
-      if (clean.off) clean.off = clean.off.filter((id) => ids.has(id));
-      if (!clean.off || !clean.off.length) delete clean.off;
-      if (Object.keys(clean).length) botPickPicks[code] = clean; else delete botPickPicks[code];
-      try { fs.writeFileSync(BOT_PICKS_FILE, JSON.stringify(botPickPicks)); } catch (err) { console.log(`BOT PICKS: ${err}`); }
-      sendJson(req, res, { code, mapId: item?.mapId || null, bots: botPicks.bots(scene), off: botPickPicks[code]?.off || [] });
-      return;
-    }
-    sendJson(req, res, { code, mapId: item?.mapId || null, bots: scene ? botPicks.bots(scene) : [], off: botPickPicks[code]?.off || [] });
-    return;
-  }
+  if (botPicks.handle(requested, url, req, res, { trainingSet, mine, picks: botPickPicks, save: saveBotPicks, sendJson })) return;
   // default-smokes-v1: reads the map switches and the maps; ?map=<mapId>&set=on|off (X-Aim-Local only) saves one.
-  if (requested === "/api/local/default-smokes") {
-    const map = url.searchParams.get("map") || "", set = url.searchParams.get("set");
-    if (set !== null) {
-      if (req.headers["x-aim-local"] !== "1" || !defaultSmokes.MAPS[map] || !["on", "off"].includes(set)) { res.writeHead(400).end(); return; }
-      if (set === "on") defaultSmokeOn[map] = true; else delete defaultSmokeOn[map];
-      try { fs.writeFileSync(DEFAULT_SMOKES_FILE, JSON.stringify(defaultSmokeOn)); } catch (err) { console.log(`DEFAULT SMOKES: ${err}`); }
-    }
-    sendJson(req, res, { maps: defaultSmokes.list(), on: defaultSmokes.clean(defaultSmokeOn) });
-    return;
-  }
+  if (defaultSmokes.handle(requested, url, req, res, { state: defaultSmokeOn, save: saveDefaultSmokes, sendJson })) return;
   if (requested === "/api/local/aim-rush-room") {
     const code = url.searchParams.get("code") || "", set = url.searchParams.get("set");
     if (!aimRushRoom.isCard(code)) { res.writeHead(404).end(); return; }

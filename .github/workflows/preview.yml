@@ -1,0 +1,70 @@
+name: Preview
+
+# Rebuilds the hosted browser preview (GitHub Pages) on every push to main. Testers open a link and need no
+# install; the page loads the lobby first, then one map (72 to 88 MB), and /sw.js keeps maps in the browser cache.
+# Pages carries a trimmed site: 4 maps by default (PREVIEW_MAPS, about 800 MB, under the 1 GB Pages limit).
+# Set PREVIEW_MAP_BASE (variable) to the public URL of a map bucket (Cloudflare R2): the lobby then lists every
+# map and the maps not in the Pages folder load from the bucket. With the R2 secrets set, the workflow uploads all
+# map files there. The bucket sync uses other providers the same way (S3 endpoint and credentials).
+# Setup and limits: docs/browser-preview.md.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      PREVIEW_MAPS: ${{ vars.PREVIEW_MAPS || 'ascent,bonsai,triad,juliett' }}
+      PREVIEW_MAP_BASE: ${{ vars.PREVIEW_MAP_BASE }}
+      R2_BUCKET: ${{ vars.PREVIEW_R2_BUCKET }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      # The build starts the local server in plain Node (no npm install needed); see scripts/build-preview.mjs.
+      - name: Build preview
+        run: node scripts/build-preview.mjs --out _site --maps "$PREVIEW_MAPS" --map-base "$PREVIEW_MAP_BASE"
+      # All map files, flat, into the bucket root: /aim-maps/<file> is fetched as <PREVIEW_MAP_BASE>/<file>.
+      # base/aim-maps holds some maps' files, app/site/aim-maps the others (covers, slices and minimaps too).
+      - name: Upload maps to the map bucket
+        if: env.PREVIEW_MAP_BASE != '' && env.R2_ACCOUNT_ID != '' && env.R2_BUCKET != '' && env.AWS_ACCESS_KEY_ID != '' && env.AWS_SECRET_ACCESS_KEY != ''
+        run: |
+          set -euo pipefail
+          endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          for dir in base/aim-maps app/site/aim-maps; do
+            aws s3 sync "$dir" "s3://${R2_BUCKET}/" --endpoint-url "$endpoint" --only-show-errors \
+              --cache-control "public, max-age=86400"
+          done
+      # Needs Pages enabled once: Settings → Pages → Build and deployment → Source: GitHub Actions.
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v5

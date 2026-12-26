@@ -1,4 +1,4 @@
-// default-smokes-v1 (25 Dec 2026): the standard default smokes of every site on every map, as a per-map
+// default-smokes-v2 (26 Dec 2026): the standard default smokes of every site on every map, as a per-map
 // switch in the lobby (default-smokes-ui.js, saved in <userData>/default-smokes.json). When a map is on, its
 // site smokes are added to every round of that map as scene "props" (the Omen smoke the game already draws and
 // that blocks bot sight), at the spots players smoke on an execute. A round gets the smokes of its own site
@@ -10,6 +10,11 @@
 // collision (app/site/aim-maps/<map>.collision.json, walk set pawn) when the callout point was off the floor
 // (in a floor pass); the y of every spot is the collision floor there;
 // Pearl and Abyss have no callout points in the minimap file, so their spots are standing spots of those maps.
+// v2: every spot is checked against the real map mesh (the GLB the game draws), because the engine draws the
+// Omen smoke as a plain 4.1 m ball (centre y + 0.65, no wall clip): y is the collision floor, the spot is at
+// least 1.5 m from a floor edge (no ledge or rim), and the ball does not pass through a wall toward a player
+// (scripts/audit-smokes.mjs). Spots that failed the check were moved to the nearest clean floor point of the
+// same callout; spots marked in that check's output still have no clean point near their callout.
 // [callout, x, y, z, what it cuts off]
 "use strict";
 
@@ -19,66 +24,66 @@ const MAPS = {
   ascent: {
     name: "Ascent",
     sites: {
-      A: [["A – Platform", -82.1, 5, -61.3, "A Heaven"], ["A – Tree", -59.39, 4, -39.81, "A Tree (A Short door)"], ["A – Garden", -76.28, 8.06, -39.59, "A CT / Garden connector"]],
-      B: [["Mid – Market", -73.63, 3, -10.89, "B Market"], ["B – Boathouse", -77.63, -1, 40.85, "B Boathouse (far corner)"], ["Mid – Pizza", -72.37, 3, -18.02, "Mid to B Market lane"]],
+      A: [["A – Platform", -75.5, 5, -61, "A Heaven"], ["A – Tree", -60, 4, -40, "A Tree (A Short door)"], ["A – Garden", -69.5, 4.12, -40.5, "A CT / Garden connector"]],
+      B: [["Mid – Market", -74, 3, -11.5, "B Market"], ["B – Boathouse", -88.5, -2, 41, "B Boathouse (far corner)"], ["Mid – Pizza", -71, 3, -18, "Mid to B Market lane"]],
     },
   },
   duality: {
     name: "Bind",
     sites: {
-      A: [["A – Tower", 25.57, 4, -128.73, "A Tower (Heaven)"], ["A – Lamps", 0.8, 2, -106.49, "A Lamps (U-Hall)"], ["A – Small room", 1.75, 2, -86.05, "A Small room"]],
+      A: [["A – Tower", 28, 4, -128, "A Tower (Heaven)"], ["A – Lamps", 0.8, 2, -106.49, "A Lamps (U-Hall)"], ["A – Small room", 5, 2, -86, "A Small room"]],
       B: [["B – Window", -43.09, 5, -88.27, "B Window (Hookah)"], ["B – Hall", -49.42, 3, -129.82, "B Hall (CT)"], ["B – Garden", -55.73, 3, -91.44, "B Garden (Elbow)"]],
     },
   },
   triad: {
     name: "Haven",
     sites: {
-      A: [["A – Tower", -104.73, 9, -67.21, "A Tower (Heaven)"], ["A – Garden", -46.84, 3, -31, "A CT (A Garden / A Link)"], ["A – Sewer", -79.16, 0, -34.53, "A Sewer (A Short)"]],
-      B: [["B – Back room", -103.27, 3, -18.75, "B Back room (Gong)"], ["Mid – Window", -55.93, 3, -19.5, "A Link (Mid Window)"], ["C – Window", -89.93, 3, 0.1, "C Link (C Window)"]],
-      C: [["C – Window", -89.93, 3, 0.1, "C Window (Garage)"], ["C – Garage", -80, 1, -1.8, "C Link (C Garage)"], ["C – Side path", -100.04, 3, 0.88, "C Platform (Side path)"]],
+      A: [["A – Tower", -104.73, 9, -67.21, "A Tower (Heaven)"], ["A – Garden", -46.5, 3, -31.5, "A CT (A Garden / A Link)"], ["A – Sewer", -81, 0, -34.5, "A Sewer (A Short)"]],
+      B: [["B – Back room", -103.27, 3, -18.75, "B Back room (Gong)"], ["Mid – Window", -55.93, 3, -19.5, "A Link (Mid Window)"], ["C – Window", -96, 3, -0.5, "C Link (C Window)"]],
+      C: [["C – Window", -96, 3, -0.5, "C Window (Garage)"], ["C – Garage", -80, 1, -1, "C Link (C Garage)"], ["C – Side path", -98.5, 3, 2, "C Platform (Side path)"]],
     },
   },
   bonsai: {
     name: "Split",
     sites: {
-      A: [["A – Ramp", -47.5, 5.79, -43.3, "A Ramps"], ["A – Tower", -67.48, 6.5, -46.37, "A Heaven (A Tower)"], ["A – Screens", -88.69, 2, -56.49, "A Screens (Elbow)"]],
-      B: [["B – Back room", -74.17, 3, 31.07, "B Backsite"], ["B – Tower", -52.9, 9, -1.69, "B Heaven (B Tower)"], ["B – Alley", -80.66, 4, 11.58, "B Alley (CT)"]],
+      A: [["A – Ramp", -47.5, 5.5, -44, "A Ramps"], ["A – Tower", -67.48, 6.5, -46.37, "A Heaven (A Tower)"], ["A – Screens", -88.69, 2, -56.49, "A Screens (Elbow)"]],
+      B: [["B – Back room", -74.17, 3, 31.07, "B Backsite"], ["B – Tower", -52.9, 9, -1.69, "B Heaven (B Tower)"], ["B – Alley", -86.5, 3.75, 7.5, "B Alley (CT)"]],
     },
   },
   port: {
     name: "Icebox",
     sites: {
-      A: [["Rafters", 42.5, 5, 64.5, "A Rafters"], ["Screen", 33.25, 7, 54.75, "A Screen (Nest)"], ["Pipes", 7.16, 5.75, 62.21, "A Default (Belt side)"]],
-      B: [["Snowman", 44.35, 1, -22.5, "B Snowman"], ["Orange", 13, 1, 6, "B Orange"], ["Kitchen", 34.04, 4.7, 22.21, "B Kitchen (Top site)"]],
+      A: [["Rafters", 42.5, 5, 78.5, "A Rafters"], ["Screen", 39.5, 2, 57.5, "A Screen (Nest)"], ["Pipes", -3, 5.95, 61, "A Default (Belt side)"]],
+      B: [["Snowman", 48, 1, -24, "B Snowman"], ["Orange", 13, 1, 6, "B Orange"], ["Kitchen", 34.04, 4.7, 22.21, "B Kitchen (Top site)"]],
     },
   },
   canyon: {
     name: "Fracture",
     sites: {
-      A: [["A Link", 13.02, 6.5, -85.78, "A Link"], ["A Rope", 10.59, 5.03, -66.63, "A Rope"], ["A Drop", 28.26, 8.53, -93.07, "A Drop"]],
-      B: [["B Generator", -33.8, 5.5, -83.62, "B Generator"], ["B Tower", -56.01, 10, -91.55, "B Tower"], ["B Canteen", -31.38, 5.5, -71.11, "B Canteen"]],
+      A: [["A Link", 15.5, 6.5, -83.5, "A Link"], ["A Rope", 10.59, 5.03, -66.63, "A Rope"], ["A Drop", 28.26, 8.53, -93.07, "A Drop"]],
+      B: [["B Generator", -31, 5.5, -84, "B Generator"], ["B Tower", -49, 10.36, -92.5, "B Tower"], ["B Canteen", -31.38, 5.5, -71.11, "B Canteen"]],
     },
   },
   jam: {
     name: "Lotus",
     sites: {
-      A: [["A – High ground", 50.46, 3.02, -90.1, "A Top (High ground)"], ["A – Steps", 38.61, 3.02, -82.58, "A Stairs (Steps)"], ["A – Down ramp", 60.93, 3.02, -95.16, "A Drop (Down ramp)"]],
-      B: [["B – Upper level", 15.17, 5, -76.83, "B Upper (Upper level)"], ["A – Side path", 20.88, 2.95, -60.11, "A Link (A Side path)"], ["C – Passage door", -17.53, 1.5, -48.19, "C Link (C Passage door)"]],
-      C: [["C – Waterfall", -19.69, 1, -67.2, "C Waterfall"], ["C – Corridor", -42.87, 5.25, -82.66, "C Hall (Corridor)"], ["C – Mound", -17.73, 1.5, -38.25, "C Link (Mound)"]],
+      A: [["A – High ground", 53.5, 3.02, -86, "A Top (High ground)"], ["A – Steps", 38.5, 3.01, -88, "A Stairs (Steps)"], ["A – Down ramp", 62, 3.02, -96.5, "A Drop (Down ramp)"]],
+      B: [["B – Upper level", 10.5, 5, -75, "B Upper (Upper level)"], ["A – Side path", 22, 3, -61, "A Link (A Side path)"], ["C – Passage door", -18, 1.5, -46.5, "C Link (C Passage door)"]],
+      C: [["C – Waterfall", -19.5, 1, -69.5, "C Waterfall"], ["C – Corridor", -43, 2, -81, "C Hall (Corridor)"], ["C – Mound", -21.5, 1.42, -37.5, "C Link (Mound)"]],
     },
   },
   juliett: {
     name: "Sunset",
     sites: {
-      A: [["A – Alley", 36.18, 7, -34.18, "A Alley (CT)"], ["A – Side path", 30, 2, -22, "A Link (Side path)"], ["A – Corner", 42, 1, -2, "A Corner (Elbow)"]],
-      B: [["B – Market", -34.03, 2, 1.75, "B Market"], ["B – Boba", -48, 4, -22, "B Boba"], ["Mid – Red brick path", 4, 2, 18, "Market door (Mid)"]],
+      A: [["A – Alley", 32.5, 7.85, -24.5, "A Alley (CT)"], ["A – Side path", 28.5, 3, -24.5, "A Link (Side path)"], ["A – Corner", 40.5, 1, -2, "A Corner (Elbow)"]],
+      B: [["B – Market", -38, 2, -3.5, "B Market"], ["B – Boba", -51.5, 4, -20, "B Boba"], ["Mid – Red brick path", 2.5, 2, 14, "Market door (Mid)"]],
     },
   },
   rook: {
     name: "Corrode",
     sites: {
-      A: [["A – Side path", -10.5, 5.01, -17.83, "A Link (Side path)"], ["A – Crane", -35.7, 6, -42.36, "A Crane"], ["A – Cubby", -7.99, 6, -55.83, "A Pocket (Cubby)"]],
-      B: [["B – Platform", -29.25, 12, 35.17, "B Tower (Platform)"], ["B – Arch", -44.21, 11, 30.85, "B Arch"], ["B – Side path", -18.25, 6, 12.92, "B Link (Side path)"]],
+      A: [["A – Side path", -14, 5, -16, "A Link (Side path)"], ["A – Crane", -34, 6, -46, "A Crane"], ["A – Cubby", -7.99, 6, -55.83, "A Pocket (Cubby)"]],
+      B: [["B – Platform", -30, 11.87, 34.5, "B Tower (Platform)"], ["B – Arch", -47.5, 8, 31.5, "B Arch"], ["B – Side path", -19.5, 6, 13, "B Link (Side path)"]],
     },
   },
   plummet: {
@@ -91,15 +96,15 @@ const MAPS = {
   pitt: {
     name: "Pearl",
     sites: {
-      A: [["A Flowers", 48.22, 5.13, -57.53, "A Flowers"], ["A Link", 30.6, 5, -75.2, "A Link"], ["A Secret", 38.5, 3, -81.6, "A Secret"]],
-      B: [["B Tower", -34.4, 6.9, -66.9, "B Tower"], ["B Hall", -45.5, 6, -55.4, "B Hall"], ["B Tunnel", -44.2, 2.5, -78.7, "B Tunnel"]],
+      A: [["A Flowers", 49.5, 5.36, -56, "A Flowers"], ["A Link", 30, 5, -74.5, "A Link"], ["A Secret", 38.5, 3, -81.6, "A Secret"]],
+      B: [["B Tower", -34.4, 6.9, -66.9, "B Tower"], ["B Hall", -41, 8.82, -55.5, "B Hall"], ["B Tunnel", -44.2, 2.5, -78.7, "B Tunnel"]],
     },
   },
   infinity: {
     name: "Abyss",
     sites: {
-      A: [["A Tower", -8, 11.99, -45, "A Tower"], ["A Security", -15, 7.99, -47, "A Security"], ["A Bridge", 7.75, 10, -59, "A Bridge"]],
-      B: [["B Tower", -4, 10, 53, "B Tower"], ["B Link", -20, 6, 46, "B Link"], ["B Nest", -5, 6, 39, "B Nest"]],
+      A: [["A Tower", -9.5, 12, -45, "A Tower"], ["A Security", -16, 8, -48.5, "A Security"], ["A Bridge", 5.5, 8, -58, "A Bridge"]],
+      B: [["B Tower", -8, 10, 53.5, "B Tower"], ["B Link", -17.5, 6, 44.5, "B Link"], ["B Nest", -8, 6, 34.5, "B Nest"]],
     },
   },
 };
@@ -174,4 +179,21 @@ function apply(scene, on) {
   return { ...scene, doc: typeof scene.doc === "string" ? JSON.stringify(doc) : doc };
 }
 
-module.exports = { MAPS, PROPS, clean, list, sitesFor, propsFor, apply };
+const API = "/api/local/default-smokes";
+
+// Lobby API (main.js): GET /api/local/default-smokes -> { maps, on }; ?map=<mapId>&set=on|off with the
+// X-Aim-Local: 1 header saves one switch in ctx.state and calls ctx.save(). ctx = { state, save, sendJson }.
+// Returns true when the request was this route.
+function handle(requested, url, req, res, ctx) {
+  if (requested !== API) return false;
+  const map = url.searchParams.get("map") || "", set = url.searchParams.get("set");
+  if (set !== null) {
+    if (req.headers["x-aim-local"] !== "1" || !Object.hasOwn(MAPS, map) || !["on", "off"].includes(set)) { res.writeHead(400).end(); return true; }
+    if (set === "on") ctx.state[map] = true; else delete ctx.state[map];
+    ctx.save();
+  }
+  ctx.sendJson(req, res, { maps: list(), on: clean(ctx.state) });
+  return true;
+}
+
+module.exports = { MAPS, PROPS, clean, list, sitesFor, propsFor, apply, handle };
