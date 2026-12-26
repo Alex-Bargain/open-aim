@@ -39,8 +39,8 @@ jobs:
   native-sim:
     runs-on: windows-latest
     timeout-minutes: 60
-    env:
-      AIMVAL_TOOLS: ${{ runner.temp }}/aimval-tools
+    # AIMVAL_TOOLS goes on the steps, not on the job: the runner context does not exist in a job-level env
+    # (GitHub then rejects the whole file as an invalid workflow).
     steps:
       - uses: actions/checkout@v7
         with:
@@ -54,6 +54,8 @@ jobs:
           restore-keys: engine-libraries-static-${{ hashFiles('native/vcpkg.json', 'native/vcpkg-configuration.json', 'native/ports/**', 'native/tools/bootstrap.ps1') }}-
       - name: Build the simulation tests
         working-directory: native
+        env:
+          AIMVAL_TOOLS: ${{ runner.temp }}/aimval-tools
         run: |
           ./tools/bootstrap.ps1
           . ./tools/devshell.ps1
@@ -67,6 +69,8 @@ jobs:
       # The slow map and drill trace tests need the upstream clone and skip without it.
       - name: Run the simulation tests
         working-directory: native
+        env:
+          AIMVAL_TOOLS: ${{ runner.temp }}/aimval-tools
         run: |
           . ./tools/devshell.ps1
           ctest --test-dir build/dev --output-on-failure -LE slow -j 2
