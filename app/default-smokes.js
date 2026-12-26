@@ -60,7 +60,7 @@ const MAPS = {
   canyon: {
     name: "Fracture",
     sites: {
-      A: [["A Link", 15.5, 6.5, -83.5, "A Link"], ["A Rope", 10.59, 5.03, -66.63, "A Rope"], ["A Drop", 28.5, 8.53, -93, "A Drop"]],
+      A: [["A Link", 15.5, 6.5, -83.5, "A Link"], ["A Rope", 10.59, 5.03, -66.63, "A Rope"], ["A Drop", 28.26, 8.53, -93.07, "A Drop"]],
       B: [["B Generator", -31, 5.5, -84, "B Generator"], ["B Tower", -49, 10.36, -92.5, "B Tower"], ["B Canteen", -31.38, 5.5, -71.11, "B Canteen"]],
     },
   },
