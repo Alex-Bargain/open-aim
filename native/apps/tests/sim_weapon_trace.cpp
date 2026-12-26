@@ -162,7 +162,9 @@ int replay_weapon_trace(const fs::path& tape)
 {
     const auto name = tape.stem().string();
     const auto data = fs::path(AV_TEST_SOURCE_ROOT) / "data/rulesets";
-    const auto rules = WeaponRules::load(data / "upstream-weapons.json", data / "upstream.json");
+    // replay-rules-v1: the shot tapes are upstream recordings made before exact-fire-v1 (rules 2),
+    // so they carry no rule number and replay under rules 1 (rounded tick cadence).
+    const auto rules = WeaponRules::load(data / "upstream-weapons.json", data / "upstream.json", 1);
     const auto movement = MovementRules::load(data / "upstream.json");
     const auto bodies = DrillBodies::load(data / "upstream-drills.json");
     const auto& weapon = rules.weapon(name.substr(std::string_view("shot-").size()));

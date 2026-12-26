@@ -26,3 +26,45 @@ jobs:
       - run: npm ci
       - run: node node_modules/electron/install.js
       - run: npm test
+
+  native-sim:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      AIMVAL_TOOLS: ${{ runner.temp }}/aimval-tools
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The engine libraries are shared with windows-installer.yml, so they build only once per manifest change.
+      - name: Restore engine libraries
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/aimval-tools/binary-cache
+          key: engine-libraries-static-${{ hashFiles('native/vcpkg.json', 'native/vcpkg-configuration.json', 'native/ports/**', 'native/tools/bootstrap.ps1') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: engine-libraries-static-${{ hashFiles('native/vcpkg.json', 'native/vcpkg-configuration.json', 'native/ports/**', 'native/tools/bootstrap.ps1') }}-
+      - name: Build the simulation tests
+        working-directory: native
+        run: |
+          ./tools/bootstrap.ps1
+          . ./tools/devshell.ps1
+          cmake --preset dev -DAIMVAL_HEADLESS=ON -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          if ($LASTEXITCODE) {
+            Get-ChildItem build/dev -Filter 'vcpkg-manifest-install.log' -ErrorAction Ignore | Get-Content -Tail 80
+            throw "Simulation configure failed"
+          }
+          cmake --build --preset dev --target aimval_tests aimval_shop_stream_tests
+          if ($LASTEXITCODE) { throw "Simulation build failed" }
+      # The slow map and drill trace tests need the upstream clone and skip without it.
+      - name: Run the simulation tests
+        working-directory: native
+        run: |
+          . ./tools/devshell.ps1
+          ctest --test-dir build/dev --output-on-failure -LE slow -j 2
+          if ($LASTEXITCODE) { throw "Simulation tests failed" }
+      - name: Keep engine libraries
+        if: always() && hashFiles('native/vcpkg.json') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/aimval-tools/binary-cache
+          key: engine-libraries-static-${{ hashFiles('native/vcpkg.json', 'native/vcpkg-configuration.json', 'native/ports/**', 'native/tools/bootstrap.ps1') }}-${{ github.run_id }}-${{ github.run_attempt }}
