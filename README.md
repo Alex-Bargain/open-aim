@@ -198,6 +198,10 @@ and [docs/scenario-format.md](docs/scenario-format.md).
 
 Port 8000 taken? Start it with `--port=8001`.
 
+`node scripts/audit-smokes.mjs` checks the default smoke spots (`app/default-smokes.js`) against the real map
+mesh: collision floor, distance to a floor edge, and wall clip of the 4.1 m smoke ball. It needs the dev
+dependency `meshoptimizer` (`npm ci` in `app/`).
+
 On Windows, double-click `Start openVaim in Browser.bat` for a one-click try: it does the same setup,
 starts the source app and opens `http://127.0.0.1:8137/aim` in your default browser. Rounds there run on
 the web 3D engine, and the app window stays open as the local server.
