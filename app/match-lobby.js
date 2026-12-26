@@ -180,20 +180,36 @@
 
   const RECENT = 14 * 864e5;
   function shown(skipType) {
-    const q = S.q.trim().toLowerCase();
-    let list = groups.filter((g) => (!S.map || g.v.map === S.map) && (skipType || !S.type || g.v.type === S.type)
-      && (S.only !== "fav" || g.fav) && (S.only !== "new" || !g.played)
-      && (!q || `${g.name} ${g.v.full} ${g.v.map} ${g.v.type}${russian ? ` ${T(g.v.map)} ${T(g.v.type)}` : ""}`.toLowerCase().includes(q)));
+    const q = S.q.trim().toLowerCase(), list = onMap(q);
     const by = { pop: (a, b) => b.plays - a.plays, az: (a, b) => a.name.localeCompare(b.name) }[S.sort];
-    if (by) return list.slice().sort(by);
     const now = Date.now(), recent = (g) => (g.last && now - g.last < RECENT ? g.last : 0);
-    return list.slice().sort((a, b) => recent(b) - recent(a) || a.order - b.order);
+    const ordered = (rows) => {
+      if (by) return rows.slice().sort(by);
+      return rows.slice().sort((a, b) => recent(b) - recent(a) || a.order - b.order);
+    };
+    if (rushMode()) {
+      const rush = ordered(list.filter(RUSH));
+      const old = oldOpen || skipType ? ordered(list.filter((g) => !RUSH(g) && (skipType || !S.type || g.v.type === S.type))) : [];
+      return [...rush, ...old];
+    }
+    return ordered(list.filter((g) => skipType || !S.type || g.v.type === S.type));
   }
   const sel = () => byKey.get(S.sel);
+
+  // rush-split-focus-v1 (26 Dec 2026): on a map page the new Rush / Split gamemodes are the drill list; every other
+  // drill of that map (pre-aim, anti-flash, scenarios, holding...) sits under one "Other drills" dropdown with its
+  // type tabs. All maps, Playlists and maps without Rush / Split drills keep the plain list with tabs on top.
+  const RUSH = (g) => /\bsite\s+(rush|split)\s*$/i.test(g.name || "") || /\bsite\s+(rush|split)\s*$/i.test((g.v && g.v.full) || "");
+  const rushMode = () => !!(S.map && S.map !== PL && groups.some((g) => g.v.map === S.map && RUSH(g)));
+  let oldOpen = false; // the "Other drills" dropdown of the map page is open
+  const hay = (g) => `${g.name} ${g.v.full} ${g.v.map} ${g.v.type}${russian ? ` ${T(g.v.map)} ${T(g.v.type)}` : ""}`.toLowerCase();
+  const pass = (g, q) => (S.only !== "fav" || g.fav) && (S.only !== "new" || !g.played) && (!q || hay(g).includes(q));
+  const onMap = (q) => groups.filter((g) => (!S.map || g.v.map === S.map) && pass(g, q));
 
   // ---- Elements ----
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; if (tag === "button") e.type = "button"; return e; };
   const btn = (cls, txt, act, val) => { const b = el("button", cls, txt); b.dataset.act = act; if (val !== undefined) b.dataset.val = val; return b; };
+  const tabBtn = (label, val) => { const b = btn(S.type === val ? "on" : "", label, "type", val); b.setAttribute("aria-pressed", String(S.type === val)); return b; };
 
   function dropdown(id, label, items, cls) {
     const box = el("div", `es-ml-pick ${cls || ""}`);
@@ -297,9 +313,14 @@
     for (const g of groups) { maps.set(g.v.map, (maps.get(g.v.map) || 0) + 1); if (!ids.has(g.v.map)) ids.set(g.v.map, mapKey(g.v)); }
     if (S.map === PL && !PLX()) S.map = "";
     if (S.map && S.map !== PL && groups.length && !maps.has(S.map)) S.map = "";
-    const types = new Map();
+    const types = new Map(), oldTypes = new Map();
     if (S.map === PL) for (const [k, l] of PLX().tabs()) types.set(k, l);
-    else for (const g of groups) if (!S.map || g.v.map === S.map) types.set(g.v.type, (types.get(g.v.type) || 0) + 1);
+    else for (const g of groups) {
+      if (S.map && g.v.map !== S.map) continue;
+      if (rushMode() && !RUSH(g)) oldTypes.set(g.v.type, (oldTypes.get(g.v.type) || 0) + 1); // rush-split-focus-v1: tabs filter the old drills only
+      if (rushMode() && RUSH(g)) continue;
+      types.set(g.v.type, (types.get(g.v.type) || 0) + 1);
+    }
     if (S.type && !types.has(S.type)) S.type = "";
 
     const banner = root.querySelector(".es-ml-banner"), id = S.map === PL ? "playlists" : S.map ? ids.get(S.map) : "all", n = S.map === PL ? PLX().count() : S.map ? maps.get(S.map) : groups.length;
@@ -314,9 +335,14 @@
       wrap.append(mapPic(id));
       banner.replaceChildren(wrap, who, el("span", "ch", "Change map"));
     }
-    const tab = (label, val) => { const b = btn(S.type === val ? "on" : "", label, "type", val); b.setAttribute("aria-pressed", String(S.type === val)); return b; };
-    if (S.map === PL) root.querySelector(".es-ml-tabs").replaceChildren(...[...types].map(([k, l]) => tab(l, k)));
-    else root.querySelector(".es-ml-tabs").replaceChildren(tab("All", ""), ...[...types.keys()].map((t) => tab(t, t)));
+    const tabs = root.querySelector(".es-ml-tabs");
+    if (S.map === PL) tabs.replaceChildren(...[...types].map(([k, l]) => tabBtn(l, k)));
+    else if (rushMode()) { // the type tabs live in the "Other drills" dropdown now
+      const h = el("span", "es-ml-sect", "Rush / Split");
+      h.title = "The new Rush and Split gamemodes. The classic drills are under Other drills.";
+      h.dataset.oldTypes = [...oldTypes.keys()].join("|");
+      tabs.replaceChildren(h);
+    } else tabs.replaceChildren(tabBtn("All", ""), ...[...types.keys()].map((t) => tabBtn(t, t)));
 
     const only = ONLY.find(([k]) => k === S.only), sort = SORTS.find(([k]) => k === S.sort) || SORTS[0];
     const search = root.querySelector(".es-ml-search input"), word = S.map === PL ? "Search playlists" : "Search drills";
@@ -382,21 +408,58 @@
       root.querySelector(".es-ml-list").replaceChildren(frag);
       return;
     }
-    const list = shown(), box = root.querySelector(".es-ml-list");
-    if (!list.some((g) => g.key === S.sel) && list.length) S.sel = list[0].key;
-    const frag = document.createDocumentFragment();
-    for (const g of list) {
+    const box = root.querySelector(".es-ml-list"), frag = document.createDocumentFragment();
+    const row = (g, noType) => { // noType (rush rows of a map page): the type is always Pre-aim or Anti-flash, no need to repeat it
       const b = btn(`es-ml-row${g.key === S.sel ? " on" : ""}`, undefined, "pick", g.key);
       const who = el("div");
       const sub = el("p");
       if (!S.map) sub.append(el("span", "", g.v.map));
-      sub.append(el("span", "", g.v.type));
-      who.append(groupName("h3", g), sub);
+      if (!noType) sub.append(el("span", "", g.v.type));
+      who.append(groupName("h3", g));
+      if (sub.childNodes.length) who.append(sub);
       b.append(who);
       if (g.v.best) b.append(el("b", "", g.v.best));
       else if (rank.cards?.get(g.code)?.isNew) b.append(el("em", "es-ml-new", "NEW"));
-      frag.append(b);
+      return b;
+    };
+    if (rushMode()) { // rush-split-focus-v1: Rush / Split on top, every other drill of the map under "Other drills"
+      const q = S.q.trim().toLowerCase(), here = onMap(q), rush = here.filter(RUSH), oldAll = here.filter((g) => !RUSH(g));
+      if (q && oldAll.length) oldOpen = true; // a search finds the old drills too, so open their dropdown
+      const types = new Map();
+      for (const g of groups) if (g.v.map === S.map && !RUSH(g)) types.set(g.v.type, (types.get(g.v.type) || 0) + 1);
+      const old = oldAll.filter((g) => !S.type || g.v.type === S.type);
+      const list = shown();
+      if (!list.some((g) => g.key === S.sel) && list.length) S.sel = list[0].key;
+      for (const g of rush) frag.append(row(g, true));
+      if (!rush.length && !oldAll.length) frag.append(el("p", "es-ml-none", groups.length ? "No drills match." : ""));
+      if (types.size) {
+        const more = btn("es-ml-row es-ml-old", undefined, "old");
+        more.setAttribute("aria-expanded", String(oldOpen));
+        more.setAttribute("aria-controls", "es-ml-oldlist");
+        const who = el("div"), sub = el("p");
+        sub.append(el("span", "", [...types.keys()].join(" · ")));
+        who.append(el("h3", "", "Other drills"), sub);
+        const n = el("b", "es-ml-oldn");
+        n.append(document.createTextNode(String(oldAll.length)), el("i", "es-ml-chev"));
+        more.append(who, n);
+        frag.append(more);
+        if (oldOpen) {
+          const panel = el("div", "es-ml-oldlist");
+          panel.id = "es-ml-oldlist";
+          const trow = el("div", "es-ml-tabs es-ml-oldtabs");
+          trow.append(tabBtn("All", ""), ...[...types.keys()].map((t) => tabBtn(t, t)));
+          panel.append(trow);
+          if (old.length) for (const g of old) panel.append(row(g));
+          else panel.append(el("p", "es-ml-none", "No drills match."));
+          frag.append(panel);
+        }
+      }
+      box.replaceChildren(frag);
+      return;
     }
+    const list = shown();
+    if (!list.some((g) => g.key === S.sel) && list.length) S.sel = list[0].key;
+    for (const g of list) frag.append(row(g));
     if (!list.length) frag.append(el("p", "es-ml-none", groups.length ? "No drills match." : ""));
     box.replaceChildren(frag);
   }
@@ -872,7 +935,7 @@
     // Picking a map: the picker slides away and the list shows that map (no leftover search or filter), with the drill
     // picked there last time, or its first one, ready on the right.
     if (a === "map") {
-      S.map = val; S.type = S.only = S.q = ""; S.sel = S.at[val] || ""; full = false;
+      S.map = val; S.type = S.only = S.q = ""; S.sel = S.at[val] || ""; full = false; oldOpen = false;
       root.querySelector(".es-ml-search input").value = "";
       paint(false);
       save();
@@ -880,6 +943,7 @@
       document.activeElement?.blur?.();
       return;
     }
+    if (a === "old") { oldOpen = !oldOpen; paint(); root.querySelector(".es-ml-old")?.focus({ preventScroll: true }); return; } // rush-split-focus-v1
     if (a === "type") { S.type = val; save(); return paint(false); }
     if (a === "sort") { S.sort = val; save(); return paint(false); }
     if (a === "only") { S.only = S.only === val ? "" : val; save(); return paint(false); }
@@ -972,7 +1036,7 @@
     const all = view.querySelector(".al-wk-slice.is-all");
     if (focus && byCode.has(focus)) {
       const g = groups.find((x) => x.vers.some((y) => y.code === focus));
-      if (g && sync.focus !== focus) { sync.focus = focus; S.map = S.type = S.only = S.q = ""; S.sel = g.key; opened.set(g.key, focus); signature = ""; save(); }
+      if (g && sync.focus !== focus) { sync.focus = focus; S.map = S.type = S.only = S.q = ""; S.sel = g.key; opened.set(g.key, focus); oldOpen = !RUSH(g); signature = ""; save(); } // an old drill opened from elsewhere: show it in the dropdown
     } else if (!focus) sync.focus = "";
     if (all && !all.classList.contains("is-on")) { all.click(); return; } // the hidden page must list every drill
     const cards = view.querySelectorAll(".al-wk-card[data-share-code]");
@@ -1006,7 +1070,7 @@
     drills: () => groups.map((g) => ({ code: g.code, codes: g.vers.map((x) => x.code), name: g.name, map: g.v.map, mapId: g.v.mapId, type: g.v.type, best: g.v.best, unit: g.v.unit, src: g.v.src })),
     start(code) { const b = cardOf(code)?.querySelector(".al-wk-split-go"); if (!b) return false; b.click(); return true; },
     // playlist-v3: open the Playlists map (from Add to playlist, the end of a run, the paused bar).
-    showPlaylists() { if (!root) return; S.map = PL; S.type = S.only = S.q = ""; menu = ""; full = false; const i = root.querySelector(".es-ml-search input"); if (i) i.value = ""; save(); paint(false); },
+    showPlaylists() { if (!root) return; S.map = PL; S.type = S.only = S.q = ""; menu = ""; full = false; oldOpen = false; const i = root.querySelector(".es-ml-search input"); if (i) i.value = ""; save(); paint(false); },
     repaint() { if (root && S.map === PL) paint(); },
     plan: planSvg, // plan-share-v1: (code, width, height, whole) -> <svg> of the drill's flat map, or null
     isOpen: () => !!(root && S.map === PL),

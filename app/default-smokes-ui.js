@@ -1,20 +1,19 @@
-// Default smokes switches for each map in the lobby (default-smokes-ui.js, default-smokes-v2, 25 Dec 2026).
-// In the match lobby (app/match-lobby.js, .es-ml): one small "Smokes" switch next to the name of every map in
-// the "Pick a map" list, and a "Default smokes On/Off" flag in the drill footer for the selected drill's map.
-// The old card page (.al-wk-dock) gets a row of the same switches when the match lobby is not there. ON adds
-// that map's default site smokes (app/default-smokes.js) to every round of the map. main.js saves the switches
+// Default smokes switches for each map in the lobby (default-smokes-ui.js, default-smokes-v2, 26 Dec 2026).
+// In the match lobby (app/match-lobby.js, .es-ml): one "Smokes" switch in the controls row of the drill footer
+// (next to the weapon and enemy rank switches; .es-ml-act), for the selected drill's map. ON adds that map's
+// default site smokes (app/default-smokes.js) to every round of the map. main.js saves the switches
 // (/api/local/default-smokes, <userData>/default-smokes.json) and adds the smokes when it serves the scene.
+// The old card page (.al-wk-dock) gets a row of the same switches when the match lobby is not there.
 (() => {
   if (window.__aimDefaultSmokes) return;
   window.__aimDefaultSmokes = true;
   const API = "/api/local/default-smokes";
   let maps = null;   // [{ mapId, name, sites }]
   let on = {};       // mapId -> true
-  let byName = new Map(); // map name (lower) -> mapId
   let asked = false;
   const saving = new Set();
-  const bandSw = new Map(); // mapId -> switch in the "Pick a map" list
-  let flag = null;          // "Default smokes" switch in the drill footer
+  let sw = null;     // "Smokes" switch in the drill controls row
+  let dockKey = "";
 
   const style = document.createElement("style");
   style.id = "es-smoke-bar-style";
@@ -32,17 +31,15 @@ html[data-aim-local] body .al-wk-dock { flex-wrap: wrap !important; }
 .es-smoke-sw.on i { background: #ff4655; }
 .es-smoke-sw.on i::after { transform: translateX(10px); background: #fff; }
 .es-smoke-sw:disabled { opacity: .5; cursor: default; }
-/* match lobby: small pill switch after the map name in the picker list (no text: the slanted edge cuts the right side) */
-.es-ml-band .es-smoke-band { flex: none; position: relative; z-index: 4; margin-left: 4px; width: 24px; height: 14px; padding: 0; vertical-align: middle; justify-content: center; }
-.es-ml-band .es-smoke-band i { width: 18px; height: 9px; border-radius: 5px; }
-.es-ml-band .es-smoke-band i::after { width: 7px; height: 7px; }
-.es-ml-band .es-smoke-band.on i::after { transform: translateX(9px); }
-.es-ml-band .es-smoke-band:focus-visible { outline: 2px solid #ff4655; outline-offset: 1px; }
-/* match lobby: "Default smokes" switch in the drill facts line */
-.es-ml .es-ml-facts .es-smoke-flag { display: inline-flex; align-items: baseline; gap: 6px; padding: 0 !important; }
-.es-ml .es-ml-facts .es-smoke-flag b { display: inline; font-size: 14px; }
-.es-ml .es-ml-facts .es-smoke-flag small { display: inline; font-size: 13px; }
-.es-ml .es-ml-facts .es-smoke-flag[aria-checked="true"] small { color: #fff; }
+/* match lobby: the "Smokes" switch in the drill controls row (.es-ml-act), next to the weapon and enemy rank switches */
+html[data-aim-local]:not(#es) body .hall-root .es-ml .es-smoke-act { flex: none; height: 36px; padding: 0 12px 0 9px !important; gap: 9px;
+  border: 1px solid #3a3f49 !important; background: rgba(10,12,16,.82) !important; color: #8b909a !important;
+  font: 800 12px/1 var(--es-head, "Arial Narrow", Arial, sans-serif) !important; letter-spacing: .1em !important; text-transform: uppercase !important; }
+html[data-aim-local]:not(#es) body .hall-root .es-ml .es-smoke-act:hover { border-color: #ff4655 !important; color: #fff !important; }
+html[data-aim-local]:not(#es) body .hall-root .es-ml .es-smoke-act.on { color: #fff !important; border-color: #ff4655 !important; background: rgba(40,14,18,.88) !important; }
+.es-ml .es-smoke-act i { width: 26px; height: 13px; border-radius: 7px; }
+.es-ml .es-smoke-act i::after { width: 11px; height: 11px; }
+.es-ml .es-smoke-act.on i::after { transform: translateX(13px); }
 `;
   document.head.appendChild(style);
 
@@ -51,7 +48,7 @@ html[data-aim-local] body .al-wk-dock { flex-wrap: wrap !important; }
     asked = true;
     try {
       const r = await fetch(API, { cache: "no-store" });
-      if (r.ok) { const d = await r.json(); maps = d.maps || []; on = d.on || {}; byName = new Map(maps.map((m) => [m.name.toLowerCase(), m.mapId])); }
+      if (r.ok) { const d = await r.json(); maps = d.maps || []; on = d.on || {}; }
     } catch { asked = false; }
     sync();
   }
@@ -75,59 +72,32 @@ html[data-aim-local] body .al-wk-dock { flex-wrap: wrap !important; }
     } finally { saving.delete(mapId); }
   }
 
-  // ---- Match lobby (.es-ml) ----
-  function bandSwitch(mapId) {
-    let el = bandSw.get(mapId);
-    if (!el) {
-      const m = maps.find((x) => x.mapId === mapId);
-      el = document.createElement("span");
-      el.className = "es-smoke-sw es-smoke-band";
-      el.dataset.map = mapId;
-      el.setAttribute("role", "switch");
-      el.setAttribute("aria-label", `Default smokes: ${m.name}`);
-      el.tabIndex = 0;
-      el.title = `${m.name}: default smokes on/off for site ${m.sites.join(" and ")}`;
-      const sw = document.createElement("i");
-      sw.setAttribute("aria-hidden", "true");
-      el.append(sw);
-      bandSw.set(mapId, el);
-    }
-    return el;
+  // ---- Match lobby (.es-ml): one switch in the drill controls row, for the selected drill's map ----
+  function actSwitch() {
+    sw = document.createElement("button");
+    sw.type = "button";
+    sw.className = "es-smoke-sw es-smoke-act";
+    sw.setAttribute("role", "switch");
+    sw.setAttribute("aria-label", "Default smokes");
+    const knob = document.createElement("i");
+    knob.setAttribute("aria-hidden", "true");
+    sw.append(knob, Object.assign(document.createElement("span"), { textContent: "Smokes" }));
+    return sw;
   }
 
   function paintMatch(root) {
-    for (const band of root.querySelectorAll(".es-ml-fan .es-ml-band")) {
-      const name = (band.querySelector(".nm")?.textContent || "").trim().toLowerCase();
-      const id = byName.get(name);
-      for (const old of band.querySelectorAll(".es-smoke-band")) if (old.dataset.map !== id) old.remove();
-      if (!id) continue;
-      const sw = bandSwitch(id), now = !!on[id];
-      if (sw.parentElement !== band) {
-        const count = band.querySelector(".n");
-        if (count && count.nextSibling) band.insertBefore(sw, count.nextSibling); else band.append(sw);
-      }
-      if (sw.classList.contains("on") !== now) {
-        sw.classList.toggle("on", now);
-        sw.setAttribute("aria-checked", String(now));
-      }
-    }
     const mapId = root.dataset.mapId || "";
-    const facts = root.querySelector(".es-ml-foot .es-ml-facts");
-    if (!facts || !has(mapId)) { if (flag) flag.remove(); return; }
-    if (!flag) {
-      flag = document.createElement("button");
-      flag.type = "button";
-      flag.className = "es-ml-flag es-smoke-flag";
-      flag.setAttribute("role", "switch");
-      flag.append(document.createElement("b"), Object.assign(document.createElement("small"), { textContent: "Default smokes" }));
-    }
+    const act = root.querySelector(".es-ml-foot .es-ml-act");
+    if (!act || !has(mapId)) { if (sw) sw.remove(); return; }
+    if (!sw) actSwitch();
     const now = !!on[mapId], m = maps.find((x) => x.mapId === mapId);
-    const word = now ? "On" : "Off";
-    if (flag.firstChild.textContent !== word) flag.firstChild.textContent = word;
-    flag.dataset.map = mapId;
-    flag.setAttribute("aria-checked", String(now));
-    flag.title = `${m.name}: default smokes ${now ? "on" : "off"} for site ${m.sites.join(" and ")}. ON adds the usual execute smokes to every round of this map.`;
-    if (flag.parentElement !== facts) facts.insertBefore(flag, facts.querySelector(".es-ml-tools"));
+    const word = now ? "on" : "off";
+    sw.classList.toggle("on", now);
+    sw.setAttribute("aria-checked", String(now));
+    sw.dataset.map = mapId;
+    sw.title = `${m.name}: default smokes ${word} for site ${m.sites.join(" and ")}. ON adds the usual execute smokes to every round of this map.`;
+    const go = act.querySelector(".es-ml-go");
+    if (sw.parentElement !== act || sw.nextElementSibling !== go) act.insertBefore(sw, go);
   }
 
   // ---- Old card page (.al-wk-dock) ----
@@ -135,7 +105,8 @@ html[data-aim-local] body .al-wk-dock { flex-wrap: wrap !important; }
     let bar = dock.querySelector(":scope > .es-smoke-bar");
     if (!bar) { bar = document.createElement("div"); bar.className = "es-smoke-bar"; dock.append(bar); }
     const key = (maps || []).map((m) => m.mapId + (on[m.mapId] ? "1" : "0")).join(",");
-    if (bar.dataset.key === key) return;
+    if (dockKey === key && bar.dataset.key === key) return;
+    dockKey = key;
     bar.dataset.key = key;
     bar.textContent = "";
     const label = document.createElement("span");
@@ -150,9 +121,9 @@ html[data-aim-local] body .al-wk-dock { flex-wrap: wrap !important; }
       b.dataset.map = m.mapId;
       b.setAttribute("aria-pressed", on[m.mapId] ? "true" : "false");
       b.title = `${m.name}: default smokes on/off for site ${m.sites.join(" and ")}`;
-      const sw = document.createElement("i");
-      sw.setAttribute("aria-hidden", "true");
-      b.append(sw, document.createTextNode(m.name));
+      const knob = document.createElement("i");
+      knob.setAttribute("aria-hidden", "true");
+      b.append(knob, document.createTextNode(m.name));
       bar.append(b);
     }
   }
@@ -161,12 +132,12 @@ html[data-aim-local] body .al-wk-dock { flex-wrap: wrap !important; }
     if (!maps) { load(); return; }
     if (document.body.classList.contains("al-training-active")) return;
     const root = document.querySelector(".es-ml");
-    if (root && document.documentElement.classList.contains("es-ml-on")) { paintMatch(root); return; }
+    if (root && document.documentElement.classList.contains("es-ml-on")) { dockKey = ""; paintMatch(root); return; }
     const dock = document.querySelector(".al-wk-dock");
     if (dock) paintDock(dock);
   }
 
-  const own = (e) => e.target.closest?.(".es-smoke-sw, .es-smoke-flag");
+  const own = (e) => e.target.closest?.(".es-smoke-sw");
   for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup"]) {
     document.addEventListener(type, (e) => { if (own(e)) e.stopPropagation(); }, true);
   }
