@@ -49,7 +49,7 @@ test("lists every map with its sites, and nothing is on by default", async (t) =
     assert.ok(m.sites.length >= 2, m.mapId);
   }
   const spots = MAP_IDS.reduce((n, id) => n + Object.values(defaultSmokes.MAPS[id].sites).reduce((k, list) => k + list.length, 0), 0);
-  assert.equal(spots, 78);
+  assert.equal(spots, 58); // 9 maps x 2 per site (40) + Fracture, Pearl, Summit x 3 per site (18)
   assert.deepEqual(body.on, {});
 });
 
@@ -146,7 +146,8 @@ test("keeps other props and leaves switched-off maps and own smokes alone", () =
   const other = { name: "Ascent — A Site Rush", doc: JSON.stringify({ environment: { map: "ascent" }, props: [{ kind: "flash", id: "flash-1", position: { x: 1, y: 2, z: 3 } }] }) };
   const added = JSON.parse(defaultSmokes.apply(other, { ascent: true }).doc);
   assert.equal(added.props[0].id, "flash-1");
-  assert.equal(added.props.length, 4);
+  assert.equal(added.props.length, 3, "1 flash + Ascent A's 2 smokes");
+  assert.deepEqual(added.props.slice(1).map((p) => p.kind), ["smoke", "smoke"]);
   assert.equal(JSON.parse(other.doc).props.length, 1, "input scene changed");
 
   const own = { name: "Ascent — A Site Rush", doc: JSON.stringify({ environment: { map: "ascent" }, props: [{ kind: "smoke", id: "mine", position: { x: 1, y: 2, z: 3 }, agent: "viper" }] }) };

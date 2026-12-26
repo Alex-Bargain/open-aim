@@ -5,6 +5,12 @@
 //   node scripts/audit-smokes.mjs --json     machine-readable result
 //   node scripts/audit-smokes.mjs --ci       CI gate (floor height, edge, wall clip): every spot must pass, except
 //                                            the KNOWN_BAD spots, which may not get worse
+//   node scripts/audit-smokes.mjs --map rook --spots spots.json [--json]
+//                                            check a spot list from a JSON file instead of app/default-smokes.js:
+//                                            { "sites": { "A": [[name,x,y,z,cuts],...] } } or { "<mapId>": { "sites": ... } }
+//   node scripts/audit-smokes.mjs --map rook --near x,z [--radius 8] [--y floor] [--limit 12] [--json]
+//                                            list clean floor spots (floor ok, edge >= 1.5 m, wall clip poke <= 0.25 m)
+//                                            around (x,z), nearest first (one per floor level, or only --y +-0.3 m)
 // What is checked for every spot [callout, x, y, z, cuts]:
 //   1. floor   y is the collision floor at (x, z) (within 2 cm).
 //   2. ledge   the spot is at least 1.5 m from a drop of the same floor (no rim, ledge or small island).
@@ -33,9 +39,26 @@ const ds = requireApp(path.join(ROOT, "app/default-smokes.js"));
 
 const R = 4.1, LIFT = 0.65, TOL = 0.25, FLOOR_TOL = 0.02, EDGE_MIN = 1.5, LEAK_R = 12, STEP = 0.5, EYE = 1.6;
 const args = process.argv.slice(2);
-const onlyMap = args.includes("--map") ? args[args.indexOf("--map") + 1] : null;
+const argOf = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : null);
+const onlyMap = argOf("--map");
 const asJson = args.includes("--json");
 const ci = args.includes("--ci");
+const spotsFile = argOf("--spots");
+const nearArg = argOf("--near");
+const nearY = argOf("--y") !== null ? Number(argOf("--y")) : null;
+const nearRadius = argOf("--radius") !== null ? Number(argOf("--radius")) : 8;
+const nearLimit = argOf("--limit") !== null ? Number(argOf("--limit")) : 12;
+const nearMax = argOf("--max") !== null ? Number(argOf("--max")) : 80; // wall-clip checks at most (each is slow)
+// spot lists: app/default-smokes.js, or a JSON file with the same shape ({ sites } or { <mapId>: { sites } })
+let SPECS = ds.MAPS;
+if (spotsFile) {
+  const raw = JSON.parse(fs.readFileSync(spotsFile, "utf8"));
+  if (raw && raw.sites) SPECS = { [onlyMap || "map"]: { name: onlyMap || "map", sites: raw.sites } };
+  else if (raw && typeof raw === "object") {
+    SPECS = {};
+    for (const [id, spec] of Object.entries(raw)) if (spec && spec.sites) SPECS[id] = spec;
+  } else { console.error("audit-smokes: bad --spots file"); process.exit(2); }
+}
 
 // ---------- GLB reader (meshopt compressed, quantized positions in UE cm) ----------
 const COMP = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
@@ -339,6 +362,39 @@ function edgeClear(mapId, x, y, z, maxR) {
   return maxR;
 }
 
+// wall-clip check of one spot: walkable eye points within 12 m on the same floor level, 0.5 m grid.
+// Returns the worst visible poke (R - distance to the first wall-like surface) and where it happens.
+function wallPoke(mapId, g, mc, wallLike, x, y, z) {
+  const C = { x, y: y + LIFT, z };
+  let worst = 0, pts = 0, node = "", at = null, have = 0;
+  const n = Math.round(LEAK_R / STEP), c0 = Math.round(x / STEP), c1 = Math.round(z / STEP);
+  for (let ix = c0 - n; ix <= c0 + n; ix++) for (let iz = c1 - n; iz <= c1 + n; iz++) {
+    const gx = +(ix * STEP).toFixed(2), gz = +(iz * STEP).toFixed(2);
+    const dxz = gx - x, dzz = gz - z;
+    if (dxz * dxz + dzz * dzz > LEAK_R * LEAK_R) continue;
+    const ys = hitsAt(mapId, gx, gz);
+    if (!ys.length) continue;
+    have++;
+    let prev = null;
+    for (const f of ys) {
+      if (prev !== null && f - prev < 0.05) continue; prev = f;
+      if (Math.abs(f - y) > 0.6) continue;
+      const ey = f + EYE, D = Math.hypot(dxz, ey - C.y, dzz);
+      if (D < R + 0.2) continue;
+      const hits = mc.cast(C.x, C.y, C.z, dxz / D, (ey - C.y) / D, dzz / D, Math.min(D - 0.05, R));
+      for (const h of hits) {
+        if (h.t >= R || !wallLike(h)) continue;
+        // what the eye sees: only the first surface hit on the ray matters
+        if (h !== hits[0]) continue;
+        const poke = R - h.t;
+        if (poke > 1e-6) pts++;
+        if (poke > worst) { worst = poke; node = g.nodes[h.node].name; at = [gx, +ey.toFixed(2), gz, +(f - y).toFixed(2)]; }
+      }
+    }
+  }
+  return { poke: +worst.toFixed(2), raw: worst, leaks: pts, node, at, floorHits: have };
+}
+
 // ---------- per-map check ----------
 async function auditMap(mapId) {
   await MeshoptDecoder.ready;
@@ -347,41 +403,14 @@ async function auditMap(mapId) {
   const g = new MapGlb(glbFile), mc = new MeshCast(g);
   const wallLike = (h) => Math.abs(h.ny) < 0.5 && g.heights[h.node] >= 2.2;
   const rows = [];
-  for (const [site, list] of Object.entries(ds.MAPS[mapId].sites)) for (const [name, x, y, z] of list) {
+  for (const [site, list] of Object.entries(SPECS[mapId].sites)) for (const [name, x, y, z] of list) {
     // collision floor hits on a 0.5 m grid around the spot (once per map)
     const fy = floorNear(mapId, x, z, y);
     const floorOk = fy !== null && Math.abs(fy - y) <= FLOOR_TOL;
     const edge = edgeClear(mapId, x, y, z, 4);
-    const C = { x, y: y + LIFT, z };
-    // wall-clip check: walkable eye points within 12 m on the same floor level, 0.5 m grid
-    let worst = 0, pts = 0, node = "", at = null, have = 0;
-    const n = Math.round(LEAK_R / STEP), c0 = Math.round(x / STEP), c1 = Math.round(z / STEP);
-    for (let ix = c0 - n; ix <= c0 + n; ix++) for (let iz = c1 - n; iz <= c1 + n; iz++) {
-      const gx = +(ix * STEP).toFixed(2), gz = +(iz * STEP).toFixed(2);
-      const dxz = gx - x, dzz = gz - z;
-      if (dxz * dxz + dzz * dzz > LEAK_R * LEAK_R) continue;
-      const ys = hitsAt(mapId, gx, gz);
-      if (!ys.length) continue;
-      have++;
-      let prev = null;
-      for (const f of ys) {
-        if (prev !== null && f - prev < 0.05) continue; prev = f;
-        if (Math.abs(f - y) > 0.6) continue;
-        const ey = f + EYE, D = Math.hypot(dxz, ey - C.y, dzz);
-        if (D < R + 0.2) continue;
-        const hits = mc.cast(C.x, C.y, C.z, dxz / D, (ey - C.y) / D, dzz / D, Math.min(D - 0.05, R));
-        for (const h of hits) {
-          if (h.t >= R || !wallLike(h)) continue;
-          // what the eye sees: only the first surface hit on the ray matters
-          if (h !== hits[0]) continue;
-          const poke = R - h.t;
-          if (poke > 1e-6) pts++;
-          if (poke > worst) { worst = poke; node = g.nodes[h.node].name; at = [gx, +ey.toFixed(2), gz, +(f - y).toFixed(2)]; }
-        }
-      }
-    }
-    const pass = floorOk && edge >= EDGE_MIN && worst <= TOL;
-    rows.push({ map: mapId, site, name, x, y, z, floorOk, edge, floorHits: have, poke: +worst.toFixed(2), leaks: pts, node, at, pass });
+    const w = wallPoke(mapId, g, mc, wallLike, x, y, z);
+    const pass = floorOk && edge >= EDGE_MIN && w.poke <= TOL;
+    rows.push({ map: mapId, site, name, x, y, z, floorOk, edge, floorHits: w.floorHits, poke: w.poke, leaks: w.leaks, node: w.node, at: w.at, pass });
   }
   return rows;
 }
@@ -391,14 +420,9 @@ async function auditMap(mapId) {
 // not given uses the normal limit); every other spot must pass all checks, and every spot must be on the floor.
 // A KNOWN_BAD spot that is no longer in the list fails too (update this table).
 const KNOWN_BAD = {
-  "duality|A|A – Lamps": { edge: 0.25, poke: 2.86 },
-  "duality|B|B – Window": { poke: 0.97 },
-  "duality|B|B – Hall": { poke: 1.89 },
-  "triad|A|A – Tower": { poke: 2.3 },
-  "triad|B|B – Back room": { poke: 3.97 },
-  "triad|B|Mid – Window": { poke: 2.13 },
-  "bonsai|A|A – Screens": { poke: 1.71 },
-  "port|B|Orange": { edge: 1, poke: 3.17 },
+  "duality|A|A – Lamps": { poke: 0.59 },
+  "duality|B|B – Elbow": { poke: 2.19 },
+  "duality|B|B – Hall": { poke: 0.87 },
   "canyon|B|B Canteen": { poke: 0.72 },
   "plummet|A|A – Hall": { poke: 1.59 },
   "plummet|B|B – Side path": { poke: 1.83 },
@@ -407,9 +431,56 @@ const KNOWN_BAD = {
   "pitt|B|B Tunnel": { poke: 3.37 },
 };
 
+// --near x,z: clean floor spots around a point (same check as the audit: floor ok, edge >= 1.5 m, wall clip poke <= 0.25 m)
+if (nearArg) {
+  const mapId = onlyMap;
+  if (!mapId || !SPECS[mapId] && !ds.MAPS[mapId]) { console.error("audit-smokes: --near needs --map <mapId>"); process.exit(2); }
+  const [nx, nz] = String(nearArg).split(",").map(Number);
+  if (!Number.isFinite(nx) || !Number.isFinite(nz)) { console.error("audit-smokes: --near needs x,z"); process.exit(2); }
+  await MeshoptDecoder.ready;
+  const glbFile = mapFile(mapId, ".glb");
+  if (!glbFile) throw new Error("no GLB for " + mapId);
+  const g = new MapGlb(glbFile), mc = new MeshCast(g);
+  const wallLike = (h) => Math.abs(h.ny) < 0.5 && g.heights[h.node] >= 2.2;
+  // candidates in distance order: cheap checks first (floor + edge), the wall-clip check only until enough clean spots are found
+  const cand = [];
+  const n = Math.round(nearRadius / STEP), c0 = Math.round(nx / STEP), c1 = Math.round(nz / STEP);
+  for (let ix = c0 - n; ix <= c0 + n; ix++) for (let iz = c1 - n; iz <= c1 + n; iz++) {
+    const gx = +(ix * STEP).toFixed(2), gz = +(iz * STEP).toFixed(2);
+    const dist = +Math.hypot(gx - nx, gz - nz).toFixed(2);
+    if (dist > nearRadius) continue;
+    let prev = null;
+    for (const f of hitsAt(mapId, gx, gz)) {
+      if (prev !== null && f - prev < 0.05) continue; prev = f;
+      if (nearY !== null && Math.abs(f - nearY) > 0.3) continue;
+      cand.push({ x: gx, y: +f.toFixed(2), z: gz, dist });
+    }
+  }
+  cand.sort((a, b) => a.dist - b.dist || a.y - b.y);
+  const out = [];
+  let tested = 0;
+  let cut = false;
+  for (const c of cand) {
+    if (out.length >= nearLimit) break;
+    const edge = edgeClear(mapId, c.x, c.y, c.z, 4);
+    if (edge < EDGE_MIN) continue;
+    if (tested >= nearMax) { cut = true; break; }
+    tested++;
+    const w = wallPoke(mapId, g, mc, wallLike, c.x, c.y, c.z);
+    if (w.poke > TOL) continue;
+    out.push({ ...c, edge, poke: w.poke });
+  }
+  if (asJson) console.log(JSON.stringify(out));
+  else {
+    console.log(`${out.length} clean floor spots (nearest first) within ${nearRadius} m of (${nx},${nz})${nearY !== null ? ` on floor ${nearY}` : ""}; wall-clip checked ${tested}${cut ? " (stopped at max)" : ""}:`);
+    for (const s of out) console.log(`  (${s.x}, ${s.y}, ${s.z})  dist ${s.dist}  edge ${s.edge}  poke ${s.poke}`);
+  }
+  process.exit(out.length ? 0 : 1);
+}
+
 const results = [];
 let failed = 0;
-for (const mapId of Object.keys(ds.MAPS)) {
+for (const mapId of Object.keys(SPECS)) {
   if (onlyMap && mapId !== onlyMap) continue;
   const rows = await auditMap(mapId);
   for (const r of rows) { results.push(r); if (!r.pass) failed++; }
@@ -425,13 +496,13 @@ if (ci) {
   for (const r of results) {
     const key = `${r.map}|${r.site}|${r.name}`;
     seen.add(key);
-    const known = KNOWN_BAD[key] || {}, why = [];
+    const known = spotsFile ? {} : KNOWN_BAD[key] || {}, why = [];
     if (!r.floorOk) why.push("floor height BAD");
     if (r.edge < (known.edge ?? EDGE_MIN)) why.push(`edge ${r.edge} m < ${known.edge ?? EDGE_MIN} m`);
     if (r.poke > (known.poke ?? TOL)) why.push(`wall clip poke ${r.poke} m > ${known.poke ?? TOL} m`);
     if (why.length) bad.push(`${key} (${r.x},${r.y},${r.z}): ${why.join(", ")}`);
   }
-  for (const key of Object.keys(KNOWN_BAD)) if (mapsRun.has(key.split("|")[0]) && !seen.has(key)) bad.push(`${key}: in KNOWN_BAD but not in the spot list (update the table)`);
+  if (!spotsFile) for (const key of Object.keys(KNOWN_BAD)) if (mapsRun.has(key.split("|")[0]) && !seen.has(key)) bad.push(`${key}: in KNOWN_BAD but not in the spot list (update the table)`);
   const floorOk = results.filter((r) => r.floorOk).length, edgeOk = results.filter((r) => r.edge >= EDGE_MIN).length, wallOk = results.filter((r) => r.poke <= TOL).length;
   const known = Object.keys(KNOWN_BAD).filter((k) => mapsRun.has(k.split("|")[0])).length;
   console.log(`${results.length} smoke spots: floor height ok ${floorOk}/${results.length}; edge >= ${EDGE_MIN} m for ${edgeOk}/${results.length}; wall clip poke <= ${TOL} m for ${wallOk}/${results.length}; ${known} known spots with a budget.`);

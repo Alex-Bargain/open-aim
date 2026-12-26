@@ -4,17 +4,18 @@
 // that blocks bot sight), at the spots players smoke on an execute. A round gets the smokes of its own site
 // (from its name, e.g. "Ascent — A Site Rush" or "Hard-Ascent — A Main attack"; otherwise the nearest site).
 //
-// Spots come from standard VALORANT smoke guides (Mobalytics, ONE Esports, Dignitas, Player Assist, bo3.gg,
-// Dot Esports, Sportskeeda, Eloking, TurboSmurfs: "default / execute smokes" per site). Coordinates are the
-// map callouts of app/site/aim-maps/<map>.minimap.json, moved to the nearest walkable floor surface of the map
-// collision (app/site/aim-maps/<map>.collision.json, walk set pawn) when the callout point was off the floor
-// (in a floor pass); the y of every spot is the collision floor there;
-// Pearl and Abyss have no callout points in the minimap file, so their spots are standing spots of those maps.
-// v2: every spot is checked against the real map mesh (the GLB the game draws), because the engine draws the
-// Omen smoke as a plain 4.1 m ball (centre y + 0.65, no wall clip): y is the collision floor, the spot is at
-// least 1.5 m from a floor edge (no ledge or rim), and the ball does not pass through a wall toward a player
-// (scripts/audit-smokes.mjs). Spots that failed the check were moved to the nearest clean floor point of the
-// same callout; spots marked in that check's output still have no clean point near their callout.
+// v3 (26 Dec 2026): two smokes per site, the two best execute / rotation smokes of each site per the online
+// guides (Turbosmurfs smoke-map pictures, ONE Esports, Esports Tales, Mobalytics, note.com and others; pictures
+// saved in docs/smoke-research/online). The smoke-map circles were registered to world coordinates
+// (docs/smoke-research), and every spot was re-checked against the real map mesh (the GLB the game draws) and
+// moved to the nearest clean floor point of the same cut where needed. x, z = world metres, y = collision floor
+// of the walk set pawn. Maps: 9 maps have the 2-per-site list (Ascent, Bind, Haven, Split, Icebox, Lotus, Sunset,
+// Corrode, Abyss). Fracture, Pearl and Summit keep their 3 old spots per site (not part of that research).
+//
+// The engine draws the Omen smoke as a plain 4.1 m ball (centre y + 0.65, no wall clip): every spot must pass
+// scripts/audit-smokes.mjs (y is the collision floor, the spot is at least 1.5 m from a floor edge, and the ball
+// does not pass through a wall toward a player). Bind A Lamps, B Elbow and B Hall have no clean floor point at
+// their callout (the lanes are 4 to 6 m wide) and keep a small wall-clip budget in that script (KNOWN_BAD).
 // [callout, x, y, z, what it cuts off]
 "use strict";
 
@@ -24,37 +25,37 @@ const MAPS = {
   ascent: {
     name: "Ascent",
     sites: {
-      A: [["A – Platform", -75.5, 5, -61, "A Heaven"], ["A – Tree", -60, 4, -40, "A Tree (A Short door)"], ["A – Garden", -69.5, 4.12, -40.5, "A CT / Garden connector"]],
-      B: [["Mid – Market", -74, 3, -11.5, "B Market"], ["B – Boathouse", -88.5, -2, 41, "B Boathouse (far corner)"], ["Mid – Pizza", -71, 3, -18, "Mid to B Market lane"]],
+      A: [["A – Platform", -75.5, 5, -61, "A Heaven (A Rafters)"], ["A – Tree", -60.5, 1.5, -48, "A Tree (A Short door)"]],
+      B: [["Mid – Market", -75, 3, -1, "B Market (Market door)"], ["B – CT", -86.5, -2, 11.5, "B CT (Defender Spawn side)"]],
     },
   },
   duality: {
     name: "Bind",
     sites: {
-      A: [["A – Tower", 28, 4, -128, "A Tower (Heaven)"], ["A – Lamps", 0.8, 2, -106.49, "A Lamps (U-Hall)"], ["A – Small room", 5, 2, -86, "A Small room"]],
-      B: [["B – Window", -43.09, 5, -88.27, "B Window (Hookah)"], ["B – Hall", -49.42, 3, -129.82, "B Hall (CT)"], ["B – Garden", -55.73, 3, -91.44, "B Garden (Elbow)"]],
+      A: [["A – Tower", 32.6, 4, -127.8, "A Tower (Heaven, high ground over A Site)"], ["A – Lamps", 3, 2, -109.9, "A Lamps (close corner beside A Site)"]],
+      B: [["B – Elbow", -61.7, 3, -112.9, "B Elbow (side entrance to B Site)"], ["B – Hall", -40.3, 3, -128.8, "B Hall (CT rotation from Defender Spawn)"]],
     },
   },
   triad: {
     name: "Haven",
     sites: {
-      A: [["A – Tower", -104.73, 9, -67.21, "A Tower (Heaven)"], ["A – Garden", -46.5, 3, -31.5, "A CT (A Garden / A Link)"], ["A – Sewer", -81, 0, -34.5, "A Sewer (A Short)"]],
-      B: [["B – Back room", -103.27, 3, -18.75, "B Back room (Gong)"], ["Mid – Window", -55.93, 3, -19.5, "A Link (Mid Window)"], ["C – Window", -96, 3, -0.5, "C Link (C Window)"]],
-      C: [["C – Window", -96, 3, -0.5, "C Window (Garage)"], ["C – Garage", -80, 1, -1, "C Link (C Garage)"], ["C – Side path", -98.5, 3, 2, "C Platform (Side path)"]],
+      A: [["A – Tower", -98, 3, -69.5, "A Heaven"], ["A – Side path", -108.5, 3, -57.5, "A Link exit (A Hell)"]],
+      B: [["A Link", -93, 3, -34.5, "A Link (into B)"], ["C Link", -97, 3, -3.5, "C Link (into B)"]],
+      C: [["C – CT", -107, 2, 15, "CT (C Link)"], ["C – Garage", -83, 2, 17.5, "C Garage"]],
     },
   },
   bonsai: {
     name: "Split",
     sites: {
-      A: [["A – Ramp", -47.5, 5.5, -44, "A Ramps"], ["A – Tower", -67.48, 6.5, -46.37, "A Heaven (A Tower)"], ["A – Screens", -88.69, 2, -56.49, "A Screens (Elbow)"]],
-      B: [["B – Back room", -74.17, 3, 31.07, "B Backsite"], ["B – Tower", -52.9, 9, -1.69, "B Heaven (B Tower)"], ["B – Alley", -86.5, 3.75, 7.5, "B Alley (CT)"]],
+      A: [["A – Tower", -67.48, 6.5, -46.37, "A Heaven (A Tower: high ground over A Site)"], ["A – Screens", -82.5, 1, -62, "A Screens (side door into A)"]],
+      B: [["B – Heaven", -55.5, 9, 0, "B Heaven (B Rafters: high ground over B Site)"], ["B – Alley", -69, 4, 14, "B Alley (rotation into B Site)"]],
     },
   },
   port: {
     name: "Icebox",
     sites: {
-      A: [["Rafters", 42.5, 5, 78.5, "A Rafters"], ["Screen", 39.5, 2, 57.5, "A Screen (Nest)"], ["Pipes", -3, 5.95, 61, "A Default (Belt side)"]],
-      B: [["Snowman", 48, 1, -24, "B Snowman"], ["Orange", 13, 1, 6, "B Orange"], ["Kitchen", 34.04, 4.7, 22.21, "B Kitchen (Top site)"]],
+      A: [["Rafters", 42.5, 5, 78.5, "A Rafters (high ground over A site)"], ["Screen", 34, 1.09, 55, "A Screen (A bottom by Screen)"]],
+      B: [["Site", 21.5, 4.75, -10.5, "B Orange / top of B site (over the site, on the Orange container top)"], ["Snowman", 34.5, 1, -11.5, "B Snowman (rotation at the back, B Fence side)"]],
     },
   },
   canyon: {
@@ -67,23 +68,23 @@ const MAPS = {
   jam: {
     name: "Lotus",
     sites: {
-      A: [["A – High ground", 53.5, 3.02, -86, "A Top (High ground)"], ["A – Steps", 38.5, 3.01, -88, "A Stairs (Steps)"], ["A – Down ramp", 62, 3.02, -96.5, "A Drop (Down ramp)"]],
-      B: [["B – Upper level", 10.5, 5, -75, "B Upper (Upper level)"], ["A – Side path", 22, 3, -61, "A Link (A Side path)"], ["C – Passage door", -18, 1.5, -46.5, "C Link (C Passage door)"]],
-      C: [["C – Waterfall", -19.5, 1, -69.5, "C Waterfall"], ["C – Corridor", -43, 2, -81, "C Hall (Corridor)"], ["C – Mound", -21.5, 1.42, -37.5, "C Link (Mound)"]],
+      A: [["A – Steps", 39, 3.02, -73.5, "A Stairs (corridor before the A Stairs door; blocks the rotation into A)"], ["A – High ground", 54.5, 3.02, -86, "A Top (high ground over A Site)"]],
+      B: [["B – Upper level", 9.5, 3.98, -73, "B Upper (high spot at the back of B)"], ["A – Side path", 3, 2.03, -71, "C Link (C side into B)"]],
+      C: [["C – Corridor", -45, 2.04, -72.5, "C Hall (back rotation)"], ["C – Waterfall", -36.5, 0.95, -67.5, "C Waterfall (side rotation)"]],
     },
   },
   juliett: {
     name: "Sunset",
     sites: {
-      A: [["A – Alley", 32.5, 7.85, -24.5, "A Alley (CT)"], ["A – Side path", 28.5, 3, -24.5, "A Link (Side path)"], ["A – Corner", 40.5, 1, -2, "A Corner (Elbow)"]],
-      B: [["B – Market", -38, 2, -3.5, "B Market"], ["B – Boba", -51.5, 4, -20, "B Boba"], ["Mid – Red brick path", 2.5, 2, 14, "Market door (Mid)"]],
+      A: [["A – Side path", 32, -1, -14.5, "A Link (doorway from mid)"], ["A – Alley", 40, -1, -32.5, "A Alley (rotation from Defender Spawn)"]],
+      B: [["B – Market", -38, 2, -3.5, "B Market"], ["B – Boba", -42, 4, -27, "B Boba (rotation behind B Site)"]],
     },
   },
   rook: {
     name: "Corrode",
     sites: {
-      A: [["A – Side path", -14, 5, -16, "A Link (Side path)"], ["A – Crane", -34, 6, -46, "A Crane"], ["A – Cubby", -7.99, 6, -55.83, "A Pocket (Cubby)"]],
-      B: [["B – Platform", -30, 11.87, 34.5, "B Tower (Platform)"], ["B – Arch", -47.5, 8, 31.5, "B Arch"], ["B – Side path", -19.5, 6, 13, "B Link (Side path)"]],
+      A: [["A – Side path", -14, 5, -16, "A Link (side door into A Site from mid)"], ["A – Crane", -33, 6, -47, "A Crane (defenders coming in behind A Site)"]],
+      B: [["B – Platform", -30, 11.87, 34, "B Tower (high ground over B Site)"], ["B – Side path", -19.5, 6, 13, "B Link (side path)"]],
     },
   },
   plummet: {
@@ -103,8 +104,8 @@ const MAPS = {
   infinity: {
     name: "Abyss",
     sites: {
-      A: [["A Tower", -9.5, 12, -45, "A Tower"], ["A Security", -16, 8, -48.5, "A Security"], ["A Bridge", 5.5, 8, -58, "A Bridge"]],
-      B: [["B Tower", -8, 10, 53.5, "B Tower"], ["B Link", -17.5, 6, 44.5, "B Link"], ["B Nest", -8, 6, 34.5, "B Nest"]],
+      A: [["A – Tower", 0, 12, -34, "A Tower (high ground over A Site)"], ["A – Site", 1.5, 8, -46, "A Site / A Main entrance (blocks the push from A Main onto the site)"]],
+      B: [["B – Tower", -25, 10, 35.5, "B Tower (high ground over B Site)"], ["B – Link", -13.5, 6, 36.5, "B Link corridor into B Site (blocks the rotation into B Site)"]],
     },
   },
 };
