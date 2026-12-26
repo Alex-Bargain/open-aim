@@ -372,32 +372,19 @@ html[data-aim-local]:not(#es) body .hall-tab {
 }
 html[data-aim-local]:not(#es) body .hall-tab:hover { background: var(--es-raised) !important; color: var(--es-text) !important; }
 html[data-aim-local]:not(#es) body .hall-tab.is-active { background: var(--es-red) !important; color: #fff !important; }
+/* no-community-v1 (26 Dec 2026, user): no Community Workshop tab in the lobby top bar. */
+html[data-aim-local]:not(#es) body .hall-topnav .hall-tab[data-action="tab-pw"] { display: none !important; }
 
 html[data-aim-local]:not(#es) body :is(.hall-search, .aim-local-actions) { border-radius: 0 !important; }
 
-/* Lobby header logo */
-html[data-aim-local]:not(#es) body .hall-brand > img:not(.hall-brand-logo),
-html[data-aim-local]:not(#es) body .hall-brand:has(> .hall-brand-logo) > span {
-  display: none !important;
-}
-html[data-aim-local]:not(#es) body .hall-brand > .hall-brand-logo {
-  display: block !important;
-  /* openVaim wordmark (14 Nov 2026): fixed height only, the width follows the picture (about 6.3:1) so it can
-     never be stretched or squeezed, whatever the window size */
-  width: auto !important;
-  max-width: none !important;
-  height: 24px !important; /* 30 -> 24 (user, 14 Nov 2026): calmer top bar */
-  flex: none !important;
-  object-fit: contain !important;
-  border-radius: 0 !important;
-}
+/* no-logo-v1 (26 Dec 2026, user): no openVaim logo and no site brand block at the left of the lobby top bar. */
+html[data-aim-local]:not(#es) body .hall-topnav .hall-brand { display: none !important; }
 html[data-aim-local]:not(#es) body .hall-brand::before { display: none !important; content: none !important; }
 html[data-aim-local]:not(#es) body :is(.aim-locale-toggle) { display: none !important; }
 
 /* no left sidebar: its Quick start and items become top-bar buttons (lobby-bar.js) */
 html[data-aim-local]:not(#es) body .hall-rail { display: none !important; }
 html[data-aim-local]:not(#es) body .hall-topnav::after { display: none !important; }
-html[data-aim-local]:not(#es) body .hall-topnav .hall-brand { width: auto !important; padding: 0 22px 0 20px !important; }
 html[data-aim-local]:not(#es) body .es-bar { display: flex !important; align-items: center; gap: 4px; margin: 0 10px 0 auto !important; }
 html[data-aim-local]:not(#es) body .es-bar + .hall-topnav-right { margin-left: 0 !important; }
 html[data-aim-local]:not(#es) body :is(.es-bar-btn, .es-bar-quick) {
@@ -638,7 +625,6 @@ html[data-aim-local]:not(#es) body .hall-topnav .hall-tabs {
 html[data-aim-local]:not(#es) body .hall-topnav .hall-tabs::-webkit-scrollbar { display: none; }
 html[data-aim-local]:not(#es) body .hall-topnav .hall-tab { flex: none !important; display: flex !important; }
 @media (max-width: 1600px) {
-  html[data-aim-local]:not(#es) body .hall-topnav .hall-brand { padding: 0 14px 0 16px !important; }
   html[data-aim-local]:not(#es) body .hall-topnav .hall-tab { padding-inline: 12px !important; }
   html[data-aim-local][data-aim-lang]:not(#es) body .hall-topnav .hall-tab { padding-inline: 10px !important; }
   html[data-aim-local]:not(#es) body .es-bar { gap: 0 !important; margin-right: 8px !important; }
@@ -646,8 +632,6 @@ html[data-aim-local]:not(#es) body .hall-topnav .hall-tab { flex: none !importan
   html[data-aim-local]:not(#es) body .hall-topnav-right { gap: 10px !important; }
 }
 @media (max-width: 1440px) {
-  html[data-aim-local]:not(#es) body .hall-topnav .hall-brand > .hall-brand-logo { height: 19px !important; }
-  html[data-aim-local]:not(#es) body .hall-topnav .hall-brand { padding: 0 10px 0 14px !important; }
   html[data-aim-local]:not(#es) body .hall-topnav .hall-tab { padding-inline: 9px !important; font-size: 14px !important; }
   html[data-aim-local][data-aim-lang]:not(#es) body .hall-topnav .hall-tab { padding-inline: 8px !important; font-size: 13px !important; }
   html[data-aim-local]:not(#es) body .es-account-name { display: none !important; } /* avatar + arrow; name in the menu */

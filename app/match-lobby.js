@@ -233,6 +233,9 @@
 
   // ---- Maps ----
   const ORDER = ["ascent", "bonsai", "triad", "plummet", "jam", "infinity", "rook", "duality", "juliett", "pitt", "port", "canyon", "aimrush1", "fastreflex", "duel", "range"];
+  // lobby-more-modes-v1 (26 Dec 2026, user): Aim Rush, Aim Reflex and Agent duels sit under the "More modes" dropdown.
+  const MORE_MODES = new Set(["Aim Rush", "Aim Reflex", "Agent duels"]);
+  let moreOpen = false;
   const DRAWN = {
     playlists: '<path d="M4 6h12M4 11h12M4 16h7M16 14v7l5-3.5z"/>', // playlist-v1
     all: '<path d="M12 3l9 9-9 9-9-9z"/>', aimrush1: '<path d="M3 10h8v10H3zM13 4h8v16h-8z"/>', fastreflex: '<path d="M13 2 5 14h6l-1 8 9-12h-6z"/>',
@@ -284,7 +287,7 @@
   }
 
   // The picker's right side: the map's picture, agent, name and drill count. Never a drill.
-  const sceneArt = (id) => (id === "create" ? "/local/loading/maps/create.cover.svg" : id === "all" ? "/local/loading/maps/triad.cover.webp" : BIG.has(id) ? `/local/loading/maps/${id}.cover.webp` : mapArt(id));
+  const sceneArt = (id) => (id === "all" ? "/local/loading/maps/triad.cover.webp" : BIG.has(id) ? `/local/loading/maps/${id}.cover.webp` : mapArt(id));
   // Pictures are decoded before they are shown (a first decode during the wipe cost an 87 ms frame).
   const pics = new Map(); // src -> promise of the decoded Image
   const decoded = (src) => {
@@ -305,7 +308,7 @@
     img.hidden = !who;
     if (who) img.src = `/local/loading/agents/${who}.webp`;
     box.querySelector("h2").textContent = name || "All maps";
-    box.querySelector("p").textContent = id === "create" ? "Make your own drill" : id === "playlists" ? (n === 1 ? "1 playlist" : `${n} playlists`) : n === 1 ? "1 drill" : `${n} drills`;
+    box.querySelector("p").textContent = id === "playlists" ? (n === 1 ? "1 playlist" : `${n} playlists`) : n === 1 ? "1 drill" : `${n} drills`;
   }
 
   function paintFilters() {
@@ -366,15 +369,36 @@
     rows.unshift({ m: "", n: groups.length, id: "all" });
     const head = btn("es-ml-fanhead", undefined, "menu", "map");
     head.append(el("span", "", "Pick a map"));
-    fan.replaceChildren(head, ...rows.map((r) => {
+    const band = (r) => {
       const b = btn(`es-ml-band${S.map === r.m ? " on" : ""}`, undefined, "map", r.m);
       b.setAttribute("aria-pressed", String(S.map === r.m));
       b.addEventListener("pointerenter", () => scene(r.m, r.id, r.n));
       b.addEventListener("focus", () => scene(r.m, r.id, r.n));
       b.append(mapPic(r.id), mapIcon(r.id), el("span", "nm", r.m || "All maps"), el("span", "n", String(r.n)));
       return b;
-    }));
-    // playlist-v1: Playlists strip above Create (playlist.js owns the page).
+    };
+    // lobby-more-modes-v1: the mode maps sit under one "More modes" dropdown (closed by default; open while a mode is picked).
+    const more = rows.filter((r) => MORE_MODES.has(r.m)), mapsOnly = rows.filter((r) => !MORE_MODES.has(r.m));
+    const isMore = MORE_MODES.has(S.map), showMore = moreOpen || isMore;
+    const kids = [head, ...mapsOnly.map(band)];
+    if (more.length) {
+      const toggle = btn(`es-ml-more${showMore ? " is-open" : ""}`, undefined, "modes");
+      toggle.setAttribute("aria-expanded", String(showMore));
+      toggle.setAttribute("aria-controls", "es-ml-morelist");
+      const label = el("span", "es-ml-morelabel");
+      label.append(el("span", "", "More modes"), el("i", "es-ml-chev"));
+      toggle.append(label, el("span", "es-ml-moren", String(more.length)));
+      kids.push(toggle);
+      if (showMore) {
+        const list = el("div", "es-ml-morelist");
+        list.id = "es-ml-morelist";
+        for (const r of more) list.append(band(r));
+        kids.push(list);
+      }
+    }
+    fan.replaceChildren(...kids);
+    // lobby-create-v1 removed (lobby-cleanup-v1): the map picker has no Create strip.
+    // playlist-v1: Playlists strip (playlist.js owns the page).
     if (window.__aimPlaylist) {
       const pl = btn(`es-ml-band is-playlists${S.map === PL ? " on" : ""}`, undefined, "map", PL);
       pl.setAttribute("aria-pressed", String(S.map === PL));
@@ -384,13 +408,6 @@
       pl.append(mapPic("playlists"), mapIcon("playlists"), el("span", "nm", "Playlists"), el("span", "n", String(PLX()?.count() || 0)));
       fan.append(pl);
     }
-    // lobby-create-v1: the Creator is the last strip (it left the Tools menu).
-    const make = btn("es-ml-band is-create", undefined, "create");
-    const show = () => scene("Create", "create", 0);
-    make.addEventListener("pointerenter", show);
-    make.addEventListener("focus", show);
-    make.append(mapIcon("create"), el("span", "nm", "Create"));
-    fan.append(make);
   }
 
   function paintList() {
@@ -916,8 +933,9 @@
   function act(b) {
     const { act: a, val } = b.dataset, g = sel();
     const had = menu;
+    // lobby-more-modes-v1: open or close the "More modes" dropdown; the map picker stays open.
+    if (a === "modes") { moreOpen = !(moreOpen || MORE_MODES.has(S.map)); paintFilters(); root.querySelector(".es-ml-more")?.focus({ preventScroll: true }); return; }
     if (a !== "menu") menu = "";
-    if (a === "create") return location.assign("/studio/");
     // playlist-v3: rows, New, and every button playlist.js puts in the stage (data-act="pl", data-val = what).
     if (a === "plpick") { PLX()?.select(val); root.querySelectorAll(".es-ml-row").forEach((r) => r.classList.toggle("on", r.dataset.val === val)); paintStage(); return; }
     if (a === "plnew") { PLX()?.create(); paint(); return; }
@@ -935,7 +953,7 @@
     // Picking a map: the picker slides away and the list shows that map (no leftover search or filter), with the drill
     // picked there last time, or its first one, ready on the right.
     if (a === "map") {
-      S.map = val; S.type = S.only = S.q = ""; S.sel = S.at[val] || ""; full = false; oldOpen = false;
+      S.map = val; S.type = S.only = S.q = ""; S.sel = S.at[val] || ""; full = false; oldOpen = false; if (!MORE_MODES.has(val)) moreOpen = false;
       root.querySelector(".es-ml-search input").value = "";
       paint(false);
       save();

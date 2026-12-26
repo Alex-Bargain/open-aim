@@ -104,7 +104,7 @@ body:has(.al-wkload,.tl-wait) .es-startup.su-launch{display:none}
     '<g class="su-brk" fill="none" stroke="#ff4655" stroke-width="3"><path d="M62 40H40v22M158 40h22v22M62 180H40v-22M158 180h22v-22"/></g></svg>' +
     '<div class="su-v"><svg viewBox="0 0 100 100"><polygon points="4,10 30,10 62,90 47,90" fill="#ff4655"/><polygon points="96,10 70,10 52,55 64,72" fill="#ff4655" fill-opacity=".72"/></svg></div></div>' +
     '<div class="su-lock-txt">' + (tag ? `<div class="su-lock-tag"><i></i>${tag}</div>` : "") + '<div class="su-lock-step"></div></div>';
-  const CORNER = '<div class="su-corner"><i></i>OPENVAIM</div>';
+  const CORNER = ''; // lobby-cleanup-v1 (26 Dec 2026, user): no openVaim logo on the startup screen
 
   // The Studio home's wall art (site/local/workshop-wall.svg), without its big target.
   const STUDIO_WALL = '<svg class="sw-wall" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
