@@ -4,7 +4,8 @@ title openVaim - Source
 set "CHECK_ONLY="
 if /i "%~1"=="--check" set "CHECK_ONLY=1"
 rem Browser preview mode: Start openVaim in Browser.bat calls this file with --browser.
-rem It skips the native-rounds warning; browser rounds use the web 3D engine.
+rem It skips the native-rounds warning and starts the local server only (no app window);
+rem the default browser opens instead. Browser rounds use the web 3D engine.
 set "BROWSER_MODE="
 if /i "%~1"=="--browser" set "BROWSER_MODE=1"
 if /i "%~2"=="--browser" set "BROWSER_MODE=1"
@@ -41,7 +42,14 @@ if not exist "%ELECTRON%" node "node_modules\electron\install.js"
 if not exist "%ELECTRON%" goto :noelectron
 node "..\scripts\build-scenarios.mjs" || goto :failed
 
-rem Select this checkout's engine. The packs can be shared across source builds.
+rem Select this checkout's engine: release build first, then dev build, in this repo and the sibling checkouts.
+rem The packs can be shared across source builds.
+if not defined AIM_NATIVE_EXE if exist "%SOURCE%native\build\release\apps\client\aimval-engine.exe" set "AIM_NATIVE_EXE=%SOURCE%native\build\release\apps\client\aimval-engine.exe"
+if not defined AIM_NATIVE_EXE if exist "%SOURCE%native\build\dev\apps\client\aimval-engine.exe" set "AIM_NATIVE_EXE=%SOURCE%native\build\dev\apps\client\aimval-engine.exe"
+if not defined AIM_NATIVE_EXE if exist "%SOURCE%..\native-push\build\release\apps\client\aimval-engine.exe" set "AIM_NATIVE_EXE=%SOURCE%..\native-push\build\release\apps\client\aimval-engine.exe"
+if not defined AIM_NATIVE_EXE if exist "%SOURCE%..\native-push\build\dev\apps\client\aimval-engine.exe" set "AIM_NATIVE_EXE=%SOURCE%..\native-push\build\dev\apps\client\aimval-engine.exe"
+if not defined AIM_NATIVE_EXE if exist "%SOURCE%..\openVaim-newengine\openVaim-tester\native-push\build\release\apps\client\aimval-engine.exe" set "AIM_NATIVE_EXE=%SOURCE%..\openVaim-newengine\openVaim-tester\native-push\build\release\apps\client\aimval-engine.exe"
+if not defined AIM_NATIVE_EXE if exist "%SOURCE%..\openVaim-newengine\openVaim-tester\native-push\build\dev\apps\client\aimval-engine.exe" set "AIM_NATIVE_EXE=%SOURCE%..\openVaim-newengine\openVaim-tester\native-push\build\dev\apps\client\aimval-engine.exe"
 if not defined AIM_NATIVE_EXE set "AIM_NATIVE_EXE=%SOURCE%native\build\release\apps\client\aimval-engine.exe"
 if not defined AIM_NATIVE_ROOT if exist "%SOURCE%native\assets-local\content\maps\ascent.pack" set "AIM_NATIVE_ROOT=%SOURCE%native"
 if not defined AIM_NATIVE_ROOT if exist "%SOURCE%..\native-push\assets-local\content\maps\ascent.pack" set "AIM_NATIVE_ROOT=%SOURCE%..\native-push"
@@ -57,7 +65,17 @@ if not "%ROUNDS%"=="ready" if not defined BROWSER_MODE (
     echo The menu can open, but rounds need the native build and assets.
     pause
 )
+if defined BROWSER_MODE goto :browser
 start "openVaim" "%ELECTRON%" .
+if errorlevel 1 goto :failed
+popd
+exit /b 0
+
+:browser
+rem Browser preview: run the local server only, with no app window. main.js opens the default browser.
+rem This console window stays open as the server; close it to stop openVaim.
+title openVaim - Browser (close this window to stop the server)
+"%ELECTRON%" . --serve-only
 if errorlevel 1 goto :failed
 popd
 exit /b 0
