@@ -114,6 +114,9 @@ struct UpdraftRules {
     double horizontalForce;
     int maxCharges;
     bool enabled;
+    // Rules below 4 blocked all weapon fire while the Updraft force ticks (open-aim Pg gate).
+    // jett-updraft-fire-v1 (rules 4+): Updraft does not block weapons; Jett can fire in the air.
+    bool blockFire;
     // Curve_Wushu_Q_CycloneBoost_VelocityZ control points.
     double curveMidTime;
     double curveMidValue;
@@ -123,6 +126,8 @@ struct UpdraftRules {
 
 // port: app/site/local/jett-glide.mjs (glide-bp-v1) @f74986c
 struct GlideRules {
+    // ForceModule_Wushu_Glide CanGlide: Velocity.Z <= GlideMaxVerticalSpeed (0 m/s).
+    double maxStartVerticalSpeed;
     double gravityScale;
     double maxSpeedRatio;
     double baseSpeed;
@@ -135,8 +140,9 @@ struct GlideRules {
     double floorRayOffset;
     double floorRayMinNormal;
     bool enabled;
-    // jett-glide-momentum-v1 (rules >= 3): holding a direction keeps speed above the glide cap.
-    // Older recordings use the older model, where the force always pulls to the capped target.
+    // jett-glide-momentum-v1 (rules 3 only): holding a direction kept speed above the glide cap.
+    // Rules 1, 2 and 4+ use the Blueprint force: the desired horizontal velocity is always the
+    // unit input direction times the capped glide speed, so the force slows speed above the cap.
     bool keepMomentum;
 };
 
@@ -155,6 +161,9 @@ struct JettRules {
     // build 13.11) FirstEquipDelayState 1.02 s, EquipNormalDelayState 0.5 s, UnequipDelayState
     // 0.167 s after the last single knife, BurstCommitState 0.45 s after a burst.
     bool bladestormFinite;
+    // jett-ult-v3 (rules 4+): the empty commit returns the gun before X is applied, so a press
+    // on the commit end tick re-equips the knives with the 0.5 s draw and the equip event.
+    bool bladestormCommitBeforeEquip;
     double bladestormFirstEquipSeconds;
     double bladestormEquipSeconds;
     double bladestormEmptySingleSeconds;

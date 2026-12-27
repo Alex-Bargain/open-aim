@@ -170,7 +170,16 @@ html[data-aim-local]:not(#es) body .hall-root .es-ml .es-ml-band:is(:hover, :foc
 .es-ml-band.on .ic.is-drawn { color: var(--es-red); }
 .es-ml-band .nm { position: relative; z-index: 2; font-stretch: 75%; font-weight: 700; font-size: clamp(17px, 2.05vh, 23px); line-height: 1; text-transform: uppercase; white-space: nowrap; }
 .es-ml-band .n { position: relative; z-index: 2; font-size: 15px; color: var(--es-soft); font-variant-numeric: tabular-nums; }
-@media (prefers-reduced-motion: reduce) { .es-ml-fan, .es-ml-fanedge, .es-ml-band, .es-ml-side, .es-ml-stage, .es-ml-scene, .es-ml-scene > div, .es-ml-scene i { transition: none !important; } }
+/* ---- lobby-more-modes-v1: "More modes" dropdown in the map picker (Aim Rush, Aim Reflex, Agent duels) ---- */
+html[data-aim-local]:not(#es) body .hall-root .es-ml .es-ml-more { flex: none; display: flex; align-items: center; gap: 12px; width: 100%; height: clamp(38px, 4.9vh, 48px); padding: 0 0 0 var(--pad) !important; background: rgba(255, 255, 255, .035) !important; color: var(--es-soft) !important; border-top: 1px solid #1c2027 !important; text-align: left; }
+html[data-aim-local]:not(#es) body .hall-root .es-ml .es-ml-more:is(:hover, :focus-visible, .is-open) { background: var(--es-raised) !important; color: #fff !important; outline: none !important; }
+.es-ml-morelabel { display: inline-flex; align-items: center; gap: 10px; font-stretch: 75%; font-weight: 700; font-size: clamp(15px, 1.85vh, 19px); line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.es-ml-more .es-ml-chev { opacity: .9; transition: transform .15s; }
+.es-ml-more.is-open .es-ml-chev { transform: translateY(2px) rotate(-135deg); }
+.es-ml-moren { font-size: 14px; color: var(--es-muted); font-variant-numeric: tabular-nums; }
+.es-ml-morelist { flex: 3 1 0; min-height: 0; display: flex; flex-direction: column; gap: 2px; background: rgba(255, 255, 255, .018); }
+html[data-aim-local]:not(#es) body .hall-root .es-ml .es-ml-morelist .es-ml-band { padding-left: calc(var(--pad) + 12px) !important; }
+@media (prefers-reduced-motion: reduce) { .es-ml-fan, .es-ml-fanedge, .es-ml-band, .es-ml-more .es-ml-chev, .es-ml-side, .es-ml-stage, .es-ml-scene, .es-ml-scene > div, .es-ml-scene i { transition: none !important; } }
 
 /* ---- top bar: the unnamed icons sit in one Tools menu (lobby-bar.js) ---- */
 .es-tools { position: relative; display: flex; align-items: center; height: 100%; }

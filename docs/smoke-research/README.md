@@ -1,20 +1,20 @@
 # Default smokes: research, spots and screenshots (26 Dec 2026)
 
-This folder holds the research for the new default smokes (the 2 best smokes of every site on 9 maps) and the
-screenshots of every smoke before and after the change.
+This folder holds the research for the new default smokes (the 2 best smokes of every site on all 12 maps) and
+the screenshots of every smoke before and after the change.
 
 ## Folder layout
 
 | Folder | What is in it |
 | --- | --- |
 | `online/` | 73 pictures from the online smoke guides, one file per picture: `<real map name>--<source>-<name>.<ext>`. `*--turbosmurfs-minimap.png` is the smoke map of each map (the smoke circles give the target spots). |
-| `before/` | 4 orbit views (0, 90, 180, 270 degrees) of every OLD smoke spot (table in `app/default-smokes.js` at git HEAD, 3 per site; 60 spots, 240 PNGs): `<mapId>-<site><n>-orbit-<deg>.png`. |
-| `after/` | The same 4 orbit views of every NEW smoke spot (current `app/default-smokes.js`, 2 per site; 40 spots, 160 PNGs): `<mapId>-<site><n>-orbit-<deg>.png`. |
-| `spot-views/` | The 3D check views made per map while the spots were fixed (trial and final views, includes `--view` camera shots). |
+| `before/` | 4 orbit views (0, 90, 180, 270 degrees) of every OLD smoke spot (3 per site on Fracture, Pearl and Summit and the 3-per-site v2 table on the other 9 maps; 60 + 18 = 78 spots, 312 PNGs): `<mapId>-<site><n>-orbit-<deg>.png`. |
+| `after/` | The same 4 orbit views of every NEW smoke spot (current `app/default-smokes.js`, 2 per site; 52 spots, 208 PNGs): `<mapId>-<site><n>-orbit-<deg>.png`. |
+| `spot-views/` | The 3D check views made per map while the spots were fixed (trial and final views, includes `--view` camera shots). The Fracture, Pearl and Summit views are the `canyon-*`, `pitt-*` and `plummet-*` files. |
 | `ui-before/`, `ui-after/` | Lobby screenshots: the map picker, the Ascent drill list and the opened "Other drills" panel. |
 
 Map ids in file names: `rook` Corrode, `triad` Haven, `port` Icebox, `jam` Lotus, `ascent` Ascent, `duality` Bind,
-`juliett` Sunset, `infinity` Abyss, `bonsai` Split.
+`juliett` Sunset, `infinity` Abyss, `bonsai` Split, `canyon` Fracture, `pitt` Pearl, `plummet` Summit.
 
 ## How the screenshots were made
 
@@ -42,14 +42,15 @@ node scripts/audit-smokes.mjs --map <mapId> --spots <file.json>      # one spot 
 node scripts/audit-smokes.mjs --map <mapId> --near x,z --radius 6    # clean floor spots around a point
 ```
 
-Result for the current table: `58 smoke spots: floor height ok 58/58; edge >= 1.5 m for 57/58; wall clip poke <= 0.25 m for 50/58; 9 known spots with a budget.`
+Result for the current table: `52 smoke spots: floor height ok 52/52; edge >= 1.5 m for 52/52; wall clip poke <= 0.25 m for 49/52; 3 known spots with a budget.`
 
-- The 9 researched maps have 40 spots (2 per site). 37 of them pass all checks with no exception.
+- All 12 maps have 52 spots (2 per site). 49 of them pass all checks with no exception.
 - Bind A Lamps (poke 0.59 m), B Elbow (2.19 m) and B Hall (0.87 m) keep a wall-clip budget (KNOWN_BAD in the
   audit script): their lanes are 4 to 6 m wide and every floor point near the researched cut has walkable floor
   behind a wall, so no zero-poke point exists there. The old Bind spots had larger pokes (A Lamps 2.86 m, B Hall
   1.89 m).
-- Fracture, Pearl and Summit keep their old 3 spots per site (not part of this research). Their old budgets stay.
+- Fracture, Pearl and Summit (v4) got the same method and checks as the 9 maps of v3: all 12 of their spots pass
+  with no exception, so their old budgets are gone (the old spots had 6 failures and 6 budgets).
 
 ## Method
 
@@ -58,12 +59,12 @@ Result for the current table: `58 smoke spots: floor height ok 58/58; edge >= 1.
    (`app/site/aim-maps/<mapId>.minimap.png`; overlap 0.91 to 0.95 for all maps; Abyss minimap is in `base/aim-maps/`).
    Each smoke circle of that picture gave a target x, z per smoke.
 2. **Candidates**: each target snapped to the collision floor of its callout level.
-3. **Per-map check** (one agent per map, 9 maps in parallel): raw targets mostly sit in doorways, so the 4.1 m
-   ball pokes through walls. Every spot was moved to the nearest clean floor point that keeps the same cut
-   (floor, ledge and wall-clip audit) and was looked at in 3D renders. Spots were moved as little as possible;
-   where the target itself has no clean point in reach the spot moves further (table below).
-4. **Apply**: the final spots were written to `app/default-smokes.js` (v3) once, together with the audit
-   budgets and the test counts.
+3. **Per-map check** (one agent per map; 9 maps, then Fracture, Pearl and Summit): raw targets mostly sit in
+   doorways, so the 4.1 m ball pokes through walls. Every spot was moved to the nearest clean floor point that
+   keeps the same cut (floor, ledge and wall-clip audit) and was looked at in 3D renders. Spots were moved as
+   little as possible; where the target itself has no clean point in reach the spot moves further (table below).
+4. **Apply**: the final spots were written to `app/default-smokes.js` once (v3 for 9 maps), together with the
+   audit budgets and the test counts; v4 added Fracture, Pearl and Summit and removed their old budgets.
 
 ## Final spots and changes per map
 
@@ -161,10 +162,41 @@ guide circle, so all 4 were moved onto the researched targets.
 | B | B – Heaven | -55.5, 9, 0 | B Heaven (B Rafters) | 5.16 m |
 | B | B – Alley | -69, 4, 14 | B Alley (rotation into B) | 5.41 m |
 
+### Fracture (`canyon`, 4 spots, all pass)
+
+| Site | Callout | x, y, z | Cuts | Shift |
+| --- | --- | --- | --- | --- |
+| A | A – Rope | 10.59, 5.03, -66.63 | A Rope (way up to the high ground) | 7.43 m (the target sits in the rope lane: floor ok, edge 0, poke 1.51 m; no clean point on that level closer than 7 m; final is the old clean A Rope spot) |
+| A | A – Heaven | 15.5, 6.5, -83.5 | A Heaven (A Link: high ground over A Site) | 1.75 m (target poke 2.0 m at the door frame; final is the old clean A Link spot, 1.8 m up the same corridor) |
+| B | B – Generator | -40, 5.5, -84 | B Generator (middle route into B) | 3.73 m (target poke 1.72 m; nearest clean floor point in the Generator room) |
+| B | B – Canteen | -33.5, 5, -69 | B Canteen (rotation from Canteen) | 2.06 m (target poke 1.21 m; the old spot had poke 0.72 m; final on the Canteen's lower floor y 5.0, the one clean point of the room) |
+
+The third old Fracture smoke (A Drop) is not used: the two per site are A Rope + A Heaven (A Link) and B Generator
++ B Canteen.
+
+### Pearl (`pitt`, 4 spots, all pass)
+
+| Site | Callout | x, y, z | Cuts | Shift |
+| --- | --- | --- | --- | --- |
+| A | A – Secret | 44, 2, -90 | A Secret side (exit from A Flowers into A Site) | 8.8 m (the target and the A Flowers stair doorway have no clean floor point: pokes 2.7 to 4.0 m; final in the A Secret corridor at the top of the A Flowers stairs; a clean point at the A Link undercroft is hidden from A Flowers) |
+| A | A – Dugout | 50.5, 3, -83 | A Dugout (view from A Dugout into A Site) | 3.26 m (the 4.25 m Dugout platform has no clean point, edge < 1.5 m; final on the A Site floor in front of the Dugout, still within the 4.1 m ball of the target) |
+| B | B – Tower | -25, 5.99, -72.5 | B Heaven (B Tower, high ground over B Site) | 2.12 m (the 6.9 m B Tower balcony is 2 m wide, edge <= 1.0 m; final is the clean landing 1 m below inside the tower) |
+| B | B – Link | -28.5, 2.5, -54.5 | B Link (way in from Mid into B Site) | 2.5 m |
+
+### Summit (`plummet`, 4 spots, all pass)
+
+| Site | Callout | x, y, z | Cuts | Shift |
+| --- | --- | --- | --- | --- |
+| A | A – Art | 101, 1, -84 | A Art (opening from A Art into A Garden) | 5.1 m (the target inside A Art pokes 1.09 m through the side door; final at the A Garden mouth of the opening, the ball fills the arch) |
+| A | A – Cave | 117.5, 1, -87 | A Cave (back of A Site) | 1.8 m (target poke 1.89 m; nearest clean point of the A Site back room in front of the cave arch) |
+| B | B – Tower | 12.5, 5.5, -101 | B Tower (high ground over B Site) | 0.41 m (target poke 0.55 m; nearest clean point) |
+| B | B – Link | 26, 1, -78.5 | B Link (rotation from mid into B Site) | 6.44 m (the target pokes 3.55 m and the old spot 1.83 m; the corridor is narrow, the nearest clean point is in the pocket at the B Site mouth of the corridor) |
+
 ## What was checked and what was not
 
-- Checked: floor, ledge and wall clip of all 58 spots (audit `--ci` passes); 3D views of all 40 new spots from
-  the real map mesh; the lobby UI in the browser preview (picker, Ascent list, Other drills panel, smokes switch).
+- Checked: floor, ledge and wall clip of all 52 spots (audit `--ci` passes); 3D views of all 52 new spots from
+  the real map mesh (the 40 v3 spots and the 12 Fracture, Pearl and Summit spots); the lobby UI in the browser
+  preview for v3 (picker, Ascent list, Other drills panel, smokes switch; not changed in v4).
 - Not checked: the smokes inside a live drill in the game view. Loading the 3D drill scene in the cloud browser
   took more than 100 s here, so the 3D check used the offline renderer of the same GLB and the same ball size.
 - The engine has no wall clip for smokes: a ball always shows through a wall where it overlaps one (see the Bind

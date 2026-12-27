@@ -423,12 +423,6 @@ const KNOWN_BAD = {
   "duality|A|A – Lamps": { poke: 0.59 },
   "duality|B|B – Elbow": { poke: 2.19 },
   "duality|B|B – Hall": { poke: 0.87 },
-  "canyon|B|B Canteen": { poke: 0.72 },
-  "plummet|A|A – Hall": { poke: 1.59 },
-  "plummet|B|B – Side path": { poke: 1.83 },
-  "pitt|A|A Secret": { poke: 3.56 },
-  "pitt|B|B Tower": { edge: 0.25 },
-  "pitt|B|B Tunnel": { poke: 3.37 },
 };
 
 // --near x,z: clean floor spots around a point (same check as the audit: floor ok, edge >= 1.5 m, wall clip poke <= 0.25 m)

@@ -72,7 +72,10 @@ struct TriggerRule {
 // with. Raise this whenever a change alters how a round plays, and keep the old way for lower numbers.
 // 1: up to 1.6.1 (recordings without a number). 2: player-hit-slow-v1 and exact-fire-v1.
 // 3: jett-ult-v2 (real Blade Storm knife ammo and timers) and jett-glide-momentum-v1.
-inline constexpr int round_rules_version = 3;
+// 4: jett-glide-force-v2 (the Blueprint glide force pulls toward the capped speed again, the rule 3
+//    momentum model stays for version 3), jett-updraft-fire-v1 (Updraft does not block weapons)
+//    and jett-ult-v3 (X on the empty-commit end tick re-equips the knives in that tick).
+inline constexpr int round_rules_version = 4;
 
 class WeaponRules {
 public:

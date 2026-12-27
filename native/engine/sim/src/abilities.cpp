@@ -117,6 +117,7 @@ AbilityRules AbilityRules::load(const json& ruleset, int rulesVersion)
         out.bladestormWeapon = jett.at("bladestormWeapon").get<std::string>();
         out.bladestormKnives = jett.at("bladestormKnives").get<int>();
         out.bladestormFinite = rulesVersion >= 3;
+        out.bladestormCommitBeforeEquip = rulesVersion >= 4;
         out.bladestormFirstEquipSeconds = jett.at("bladestormFirstEquipSeconds").get<double>();
         out.bladestormEquipSeconds = jett.at("bladestormEquipSeconds").get<double>();
         out.bladestormEmptySingleSeconds = jett.at("bladestormEmptySingleSeconds").get<double>();
@@ -174,6 +175,7 @@ AbilityRules AbilityRules::load(const json& ruleset, int rulesVersion)
         u.maxImpulse = up.at("maxImpulse").get<double>();
         u.horizontalForce = up.at("horizontalForce").get<double>();
         u.maxCharges = up.at("maxCharges").get<int>();
+        u.blockFire = rulesVersion < 4;
         const auto& curve = up.at("curve");
         u.curveMidTime = curve.at("midTime").get<double>();
         u.curveMidValue = curve.at("midValue").get<double>();
@@ -182,6 +184,7 @@ AbilityRules AbilityRules::load(const json& ruleset, int rulesVersion)
         const auto& gl = jett.at("glide");
         auto& g = out.glide;
         g.enabled = gl.at("enabled").get<bool>();
+        g.maxStartVerticalSpeed = gl.at("maxStartVerticalSpeed").get<double>();
         g.gravityScale = gl.at("gravityScale").get<double>();
         g.maxSpeedRatio = gl.at("maxSpeedRatio").get<double>();
         g.baseSpeed = gl.at("baseSpeed").get<double>();
@@ -193,7 +196,8 @@ AbilityRules AbilityRules::load(const json& ruleset, int rulesVersion)
         g.floorRayMeters = gl.at("floorRayMeters").get<double>();
         g.floorRayOffset = gl.at("floorRayOffset").get<double>();
         g.floorRayMinNormal = gl.at("floorRayMinNormal").get<double>();
-        g.keepMomentum = rulesVersion >= 3;
+        // jett-glide-momentum-v1 was the rules 3 model only; rules 1, 2 and 4+ use the Blueprint force.
+        g.keepMomentum = rulesVersion == 3;
     }
     {
         const auto& neon = doc.at("neon");
@@ -515,13 +519,18 @@ AbilityStep ability_before_movement(AbilityState& state, const AbilityRules& rul
                                           - std::cos(movement.view.yaw) * forward) * gain;
                 }
                 player.grounded = false;
-                step.blockFire = true;
+                if (updraft.blockFire) {
+                    step.blockFire = true;
+                }
             }
         }
         const auto& glide = jett.glide;
         const bool dashPush = state.tailwindPhase == 3 && state.tailwindForce;
+        // ForceModule_Wushu_Glide DetermineCanGlide (jett-glide.mjs:4 @91eb5be): jump held,
+        // Falling and Velocity.Z <= GlideMaxVerticalSpeed. Native checks the velocity from the
+        // last movement step, the same tick order as the web stepJettMovement call.
         state.gliding = glide.enabled && !dashPush && input.glideHeld && !previousGrounded
-            && player.velocity.y <= 0 && tick >= state.glideBlockedUntil;
+            && player.velocity.y <= glide.maxStartVerticalSpeed && tick >= state.glideBlockedUntil;
         state.glideForce = state.gliding && floorDistance >= glide.minimumFloorDistance;
         if (state.gliding) {
             step.gravityScale *= glide.gravityScale;
@@ -710,8 +719,10 @@ AbilityStep ability_before_movement(AbilityState& state, const AbilityRules& rul
     }
 
     if (state.agent == AgentId::jett) {
-        if (tailwind_blocking(state) || (state.updraftAt >= 0
-            && (tick - state.updraftAt) * tick_seconds < rules.jett.updraft.recoverySeconds)) {
+        // jett-updraft-fire-v1 (rules 4): Updraft does not block fire; the Tailwind dash still does.
+        if (tailwind_blocking(state)
+            || (rules.jett.updraft.blockFire && state.updraftAt >= 0
+                && (tick - state.updraftAt) * tick_seconds < rules.jett.updraft.recoverySeconds)) {
             step.blockFire = true;
         }
     }
@@ -804,7 +815,8 @@ AbilityView ability_view(const AbilityState& state, const AbilityRules& rules,
     view.chamberActive = state.chamberActive;
     view.headhunterAmmo = state.headhunterAmmo;
     view.tourdeforceAmmo = state.tourdeforceAmmo;
-    view.fireBlocked = state.tailwindPhase == 3 || view.updraftActive || view.holstered;
+    view.fireBlocked = state.tailwindPhase == 3
+        || (view.updraftActive && rules.jett.updraft.blockFire) || view.holstered;
     // ability-ring-v1 (web OkAdunfX.js tailwind view; warnFromEndTicks = SA(3) in CnrSARj_.js UA).
     const auto& tw = rules.jett.tailwind;
     const std::int64_t tw_elapsed = tick - state.tailwindSince;

@@ -120,8 +120,6 @@ const downloadedList = () => [...downloads().values()].sort((a, b) => b.at - a.a
 const MATCH_LOBBY_JS = fs.readFileSync(path.join(__dirname, "match-lobby.js"), "utf-8");
 // playlist-v1 (3 Dec 2026): Playlists in the lobby, drills played back to back (playlist.js / playlist.css).
 const PLAYLIST_JS = fs.readFileSync(path.join(__dirname, "playlist.js"), "utf-8");
-// workshop-layout-v1 (3 Dec 2026): Community Workshop as "featured + shelves" (workshop-layout.js / .css).
-const WORKSHOP_LAYOUT_JS = fs.readFileSync(path.join(__dirname, "workshop-layout.js"), "utf-8");
 // Offline only: hides sign-in, leaderboards, cloud sync and the site's play counts.
 const OFFLINE_CSS = fs.readFileSync(path.join(__dirname, "offline.css"), "utf-8");
 // Moves the lobby sidebar (Quick start, Favorites, Creator, Manual) into the top bar.
@@ -164,7 +162,6 @@ const HIT_SOUND_JS = fs.readFileSync(path.join(__dirname, "hit-sound.js"), "utf-
 const ANGLE_AIDS_JS = fs.readFileSync(path.join(__dirname, "angle-aids.js"), "utf-8");
 // Collection: lobby tab for weapon skins, pre-rendered pictures in site/aim-ui/collection (collection.js).
 const COLLECTION_JS = fs.readFileSync(path.join(__dirname, "collection.js"), "utf-8");
-const LEADERBOARDS_JS = fs.readFileSync(path.join(__dirname, "leaderboards.js"), "utf-8"); // leaderboards-page-v1
 // Target Workshop tab, rebuilt (target-workshop.js; the lobby hands it the tab via aim-target-workshop-rebuild).
 const TARGET_WORKSHOP_JS = fs.readFileSync(path.join(__dirname, "target-workshop.js"), "utf-8");
 // enemy-rank-v1: rank badge + arrows on the lobby drill cards (enemy-rank-cards.js).
@@ -180,7 +177,6 @@ const AIM_RUSH_BOTS_JS = fs.readFileSync(path.join(__dirname, "aim-rush-bots-ui.
 const BOT_PICKER_JS = fs.readFileSync(path.join(__dirname, "bot-picker-ui.js"), "utf-8");
 // default-smokes-v1 (25 Dec 2026): a default-smokes switch for each map under the map strip (default-smokes-ui.js).
 const DEFAULT_SMOKES_UI_JS = fs.readFileSync(path.join(__dirname, "default-smokes-ui.js"), "utf-8");
-const AIMVAL_CARD_JS = fs.readFileSync(path.join(__dirname, "aimval-card.js"), "utf-8"); // aimval-card-v1
 const PLAYER_TOOLS_JS = fs.readFileSync(path.join(__dirname, "player-tools.js"), "utf-8");
 
 // The Studio (studio/ folder, served at /studio/) replaces the site's own scenario editor:
@@ -188,8 +184,6 @@ const PLAYER_TOOLS_JS = fs.readFileSync(path.join(__dirname, "player-tools.js"),
 const STUDIO_DIR = path.join(__dirname, "studio");
 const STUDIO_PATH = "/studio/";
 const STUDIO_LAUNCH_JS = fs.readFileSync(path.join(__dirname, "studio-launch.js"), "utf-8");
-const COMMUNITY_WORKSHOP_JS = fs.readFileSync(path.join(__dirname, "community-workshop.js"), "utf-8");
-const WORKSHOP_3D_JS = fs.readFileSync(path.join(__dirname, "workshop-3d-covers.js"), "utf-8"); // workshop-3d-v1
 // From release 1.3.0 (14 Nov 2026): VALORANT settings import and the in-app updater (GitHub releases).
 const VALORANT_IMPORT_JS = ["valorant-import.js", "valorant-import-ui.js"]
   .map(name => fs.readFileSync(path.join(__dirname, name), "utf-8")).join("\n");
@@ -298,9 +292,7 @@ const UI_SCRIPTS = [
   ...(app.isPackaged ? [] : [["DETAILED PERFORMANCE", "import('/local/performance-meter.mjs').catch(error => console.error('Performance meter:', error));"]]),
   ["VIDEO SETTINGS", VIDEO_SETTINGS_JS],
   ["LOBBY BAR", LOBBY_BAR_JS],
-  ["AIMVAL CARD", AIMVAL_CARD_JS],
   ["COLLECTION", COLLECTION_JS],
-  ["LEADERBOARDS", LEADERBOARDS_JS],
   ["TARGET WORKSHOP", TARGET_WORKSHOP_JS],
   ["ENEMY RANK CARDS", ENEMY_RANK_CARDS_JS],
   ["KEY LAYOUT", KEY_LAYOUT_JS],
@@ -318,9 +310,6 @@ const UI_SCRIPTS = [
   ["DISCORD STATUS SETTING", DISCORD_STATUS_SETTING_JS],
   ["SKIP DEATH SETTING", SKIP_DEATH_SETTING_JS],
   ["STUDIO LAUNCH", STUDIO_LAUNCH_JS],
-  ["COMMUNITY WORKSHOP", COMMUNITY_WORKSHOP_JS],
-  ["WORKSHOP LAYOUT", WORKSHOP_LAYOUT_JS],
-  ["WORKSHOP 3D COVERS", WORKSHOP_3D_JS],
   ["SHOT GRAPH", SHOT_GRAPH_JS],
   ["MOVEMENT HUD", MOVEMENT_HUD_JS],
   ["RELEASE UPDATES", RELEASE_UPDATES_JS],
@@ -415,8 +404,6 @@ const SHOT_LOOP_TO = 'xe.kind==="shot"&&(window.__aimShot?.(xe),Kt.push(xe.tick*
 
 // The runtime translator (dictionary wrapper) was retired in batch 111 (6 Nov 2026): every served screen is direct
 // English in code and data; see previews/direct-english/batch-111-translator-retire/README.md.
-// aimval-card-v1: the lobby card's clip list and clips, the only internet addresses a page may load.
-const AIMVAL_CLIPS = /^https:\/\/bambooz\.dev\/aimval\/clips(\.json|\/[a-f0-9]{64}\.mp4)$/;
 const ALWAYS_ALLOWED = new Set(["devtools:", "data:", "blob:", "about:", "chrome-extension:", "chrome:"]);
 
 // Extra scenarios (training-set.json, built by tools/make_training_set.py) are added to
@@ -1435,6 +1422,11 @@ function createWindow(url) {
 
   win.webContents.on("before-input-event", (event, input) => {
     if (input.type !== "keyDown") return;
+    // no-ctrl-w-v1 (26 Dec 2026, user): Ctrl+W (Cmd+W on macOS) must not close the game window.
+    if ((input.control || input.meta) && !input.alt && !input.shift && String(input.key || "").toLowerCase() === "w") {
+      event.preventDefault();
+      return;
+    }
     if (input.key === "F11") {
       win.setFullScreen(!win.isFullScreen());
       event.preventDefault();
@@ -2242,7 +2234,7 @@ app.whenReady().then(async () => {
     try {
       protocol = new URL(details.url).protocol;
     } catch {}
-    const allowed = ALWAYS_ALLOWED.has(protocol) || isLocal(details.url) || AIMVAL_CLIPS.test(details.url);
+    const allowed = ALWAYS_ALLOWED.has(protocol) || isLocal(details.url);
     if (!allowed) console.log(`BLOCKED: ${details.url.slice(0, 120)}`);
     callback({ cancel: !allowed });
   });

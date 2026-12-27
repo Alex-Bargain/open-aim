@@ -4,6 +4,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
@@ -386,6 +387,139 @@ TEST_CASE("Weapon movement error and alternate fire select the upstream channels
     CHECK(knives.magazine == 0);
     refill_weapon_on_kill(knives, bladestorm, *burst);
     CHECK(knives.magazine == 0);
+}
+
+// jett-ult-v2 / jett-ult-v3: Blade Storm knife spread and refill rule in every player state.
+// Upstream CnrSARj_.js iE @f74986c: burst spread 6, single spread 0, power .5; headless
+// upstream-weapons.json altFire.spreadDegrees 6; playvalorant.com wiki Blade Storm (31 May
+// 2026): single fire is 100% accurate at all times, even running or in the air; burst fire can
+// be inaccurate. Riot patch 3.06 (21 Sep 2021): alt-fire kills no longer recharge kunai; a
+// single-fire kill refills all five knives.
+TEST_CASE("Blade Storm single fire is exact and the burst keeps the 6 degree cone in every state")
+{
+    const auto& bladestorm = rules().weapon("bladestorm");
+    REQUIRE(bladestorm.model);
+    struct State {
+        const char* name;
+        bool grounded;
+        bool crouchHeld;
+        double crouchAmount;
+        double vertical;
+        double forward;
+    };
+    const State states[] = {
+        {"standing", true, false, 0, 0, 0},
+        {"moving", true, false, 0, 0, -bladestorm.runSpeed},
+        {"walking", true, false, 0, 0, -bladestorm.runSpeed * 0.6},
+        {"crouching", true, true, 1, 0, 0},
+        {"jumping", false, false, 0, 6.8, -bladestorm.runSpeed},
+        {"falling", false, false, 0, -3, -bladestorm.runSpeed},
+        {"gliding", false, false, 0, -2.1, -5.2},
+        {"updraft", false, false, 0, 11.5, -5.4},
+    };
+    for (const auto& item : states) {
+        INFO(item.name);
+        PlayerState player;
+        player.grounded = item.grounded;
+        player.crouchAmount = item.crouchAmount;
+        player.velocity = {0, item.vertical, item.forward};
+        WeaponInput input;
+        input.movable = true;
+        input.crouchHeld = item.crouchHeld;
+
+        // Left click: one knife exactly along the aim, spread 0, movement error ignored.
+        auto single_gun = equip_weapon(bladestorm);
+        ShotRandom single_random(1);
+        input.fire = true;
+        input.alternate = false;
+        const auto single = step_weapon(single_gun, bladestorm, input, player, {}, single_random);
+        REQUIRE(single);
+        CHECK_FALSE(single->knifeBurst);
+        CHECK(single->pelletCount == 1);
+        CHECK(single->spreadDegrees == doctest::Approx(0));
+        CHECK(single->pellets[0].direction == Vec3(0, 0, -1));
+        CHECK(single_gun.magazine == 4);
+        refill_weapon_on_kill(single_gun, bladestorm, *single);
+        CHECK(single_gun.magazine == 5); // single-fire kill refills all five knives
+
+        // Right click: all remaining knives in the same 6 degree cone (power .5).
+        auto burst_gun = equip_weapon(bladestorm);
+        ShotRandom burst_random(1);
+        input.fire = false;
+        input.alternate = true;
+        const auto burst = step_weapon(burst_gun, bladestorm, input, player, {}, burst_random);
+        REQUIRE(burst);
+        CHECK(burst->knifeBurst);
+        CHECK(burst->pelletCount == 5);
+        CHECK(burst->spreadDegrees == doctest::Approx(6));
+        CHECK(burst_gun.magazine == 0);
+        for (std::size_t i = 0; i < burst->pelletCount; ++i) {
+            const double angle = 180 / std::numbers::pi
+                * std::acos(std::clamp(static_cast<double>(-burst->pellets[i].direction.z), -1.0, 1.0));
+            CHECK(angle <= 6.0 + 1e-6);
+        }
+        refill_weapon_on_kill(burst_gun, bladestorm, *burst);
+        CHECK(burst_gun.magazine == 0); // burst kill never refills
+
+        // Right click with one knife left: one knife, still a burst, still no refill on a kill.
+        auto last_gun = equip_weapon(bladestorm);
+        last_gun.magazine = 1;
+        ShotRandom last_random(1);
+        const auto last = step_weapon(last_gun, bladestorm, input, player, {}, last_random);
+        REQUIRE(last);
+        CHECK(last->knifeBurst);
+        CHECK(last->pelletCount == 1);
+        CHECK(last->spreadDegrees == doctest::Approx(6));
+        refill_weapon_on_kill(last_gun, bladestorm, *last);
+        CHECK(last_gun.magazine == 0);
+    }
+}
+
+// jett-ult-burst-accuracy: the 6 degree burst cone with power .5 (upstream CnrSARj_.js iE) over
+// 256 seeded runs: every knife stays inside 6 degrees, the mean angle is near 4 degrees (the
+// expected sqrt(u) * 6 before the retry filter), the fan spreads and the same seed repeats.
+TEST_CASE("Blade Storm burst spread stays inside the 6 degree cone over seeded runs")
+{
+    const auto& bladestorm = rules().weapon("bladestorm");
+    PlayerState player;
+    player.velocity = {0, 0, -5.0};
+    WeaponInput input;
+    input.alternate = true;
+    input.movable = true;
+    double total = 0;
+    std::size_t count = 0;
+    double maxAngle = 0;
+    for (std::uint32_t seed = 1; seed <= 256; ++seed) {
+        auto gun = equip_weapon(bladestorm);
+        ShotRandom random(seed);
+        const auto shot = step_weapon(gun, bladestorm, input, player, {}, random);
+        REQUIRE(shot);
+        REQUIRE(shot->pelletCount == 5);
+        CHECK(shot->spreadDegrees == doctest::Approx(6));
+        for (std::size_t i = 0; i < shot->pelletCount; ++i) {
+            INFO("seed " << seed << " pellet " << i);
+            const double angle = 180 / std::numbers::pi
+                * std::acos(std::clamp(static_cast<double>(-shot->pellets[i].direction.z), -1.0, 1.0));
+            CHECK(angle <= 6.0 + 1e-6);
+            total += angle;
+            ++count;
+            maxAngle = std::max(maxAngle, angle);
+            if (i > 0) CHECK(shot->pellets[i].direction != shot->pellets[0].direction);
+        }
+        // The same seed gives the same fan.
+        auto again = equip_weapon(bladestorm);
+        ShotRandom repeat(seed);
+        const auto same = step_weapon(again, bladestorm, input, player, {}, repeat);
+        REQUIRE(same);
+        REQUIRE(same->pelletCount == shot->pelletCount);
+        for (std::size_t i = 0; i < shot->pelletCount; ++i) {
+            CHECK(same->pellets[i].direction == shot->pellets[i].direction);
+        }
+    }
+    const double mean = total / static_cast<double>(count);
+    CHECK(mean > 3.5);
+    CHECK(mean < 4.8);
+    CHECK(maxAngle > 5.5);
 }
 
 TEST_CASE("Weapon hitscan handles shaped targets, falloff and projectile surfaces")
