@@ -5,7 +5,8 @@
     "crouch, eye, capsule": "app/site/next/js/BiMsX6Xn.js (beautified 2964-2978, 4482-4496, 6527-6533) @f74986c",
     "look": "app/site/next/js/BiMsX6Xn.js (beautified 1482, 6527-6573) @f74986c",
     "abilities.jett": "app/site/local/jett-kit.mjs, jett-glide.mjs; app/site/next/js/CnrSARj_.js (SA, UA constants and EP/IP/PP) @f74986c; app/site/local/jett-movement-tuning.mjs:7 @91eb5be",
-    "abilities.jett.bladestormTimers": "valorant.gs agent data build 13.11: FirstEquipDelayState 1.02 s, EquipNormalDelayState 0.5 s, UnequipDelayState 0.167 s, BurstCommitState 0.45 s; public Blade Storm rules: 5 knives, single-fire kill refills all 5, burst throws the rest without refill",
+    "abilities.jett.glide": "app/site/local/jett-glide.mjs:1-8 @91eb5be (ForceModule_Wushu_Glide Blueprint, FModel export 2026-11-16): gravity x0.06 and MaxSpeed x0.8 while CanGlide; CanGlide needs jump held, Falling and Velocity.Z <= GlideMaxVerticalSpeed (0 m/s -> maxStartVerticalSpeed); force only at 36 cm floor ray / 35 cm minimum floor distance; desired horizontal velocity is unit input direction x BaseGlideSpeed (5.2 m/s), downward FMax(Velocity.Z, -2.1 m/s); applied force ClampVectorSize((desired - Velocity) x 30, 0, 5.5 m/s2); wall hit disables glide 0.1 s. Speed cap = min(baseSpeed, 0.8 x runSpeed) (jett-glide.mjs:12). Riot text 13.09 (28 Oct 2026): HOLD JUMP while falling to glide (valorant.gs/agents/jett, build 13.11, 4 Dec 2026)",
+    "abilities.jett.bladestormTimers": "valorant.gs agent data build 13.11 (4 Dec 2026): FirstEquipDelayState 1.02 s, EquipNormalDelayState 0.5 s, UnequipDelayState / Projectile commit 0.167 s (state timer 0.17 s), BurstCommitState 0.45 s; playvalorant.com wiki Blade Storm (edited 31 May 2026, game files): initial windup 1.02 s, reequip time 0.5 s, quick equip 0.15 s, single fire 1 every 0.167 s, unequip out of ammo 0.167 s single and 0.45 s burst; public Blade Storm rules: 5 knives, single-fire kill refills all 5, burst throws the rest without refill (Riot patch 3.06, 21 Sep 2021: alt-fire kills no longer recharge kunai)",
     "abilities.neon": "app/site/local/neon-kit.mjs (neonTuning, stepNeon) @f74986c",
     "abilities.chamber": "app/site/local/chamber-kit.mjs, weapon-loadout.mjs; app/site/next/js/CnrSARj_.js (chamber-kit-v1) @f74986c"
   },
@@ -137,6 +138,7 @@
       },
       "glide": {
         "enabled": true,
+        "maxStartVerticalSpeed": 0.0,
         "gravityScale": 0.06,
         "maxSpeedRatio": 0.8,
         "baseSpeed": 5.2,

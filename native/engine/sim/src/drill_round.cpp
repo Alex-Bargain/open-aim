@@ -3539,8 +3539,15 @@ struct DrillRound::State {
                 glideFloorRay ? floor_distance() : std::numeric_limits<double>::infinity(),
                 weapon->runSpeed);
         }
+        // jett-ult-v3 (rules 4+): a finished empty commit returns the gun before X is applied,
+        // so an X press on the commit end tick re-equips the knives (upstream input queue, 4.07).
+        if (abilityRules.jett.bladestormCommitBeforeEquip) {
+            step_bladestorm_empty();
+        }
         apply_ability_weapon(abilityStep.weapon);
-        step_bladestorm_empty();
+        if (!abilityRules.jett.bladestormCommitBeforeEquip) {
+            step_bladestorm_empty();
+        }
         for (const auto& event : abilityStep.events) {
             abilityEvents.push_back(event);
         }

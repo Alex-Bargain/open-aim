@@ -14,12 +14,14 @@ using movement_math::pi;
 
 // port: app/site/local/jett-glide.mjs (stepGlideVelocity) @f74986c
 // Runs after gravity inside the movement step, then air acceleration is skipped.
-// GetDesiredVelocity: (CurrentAcceleration * BaseGlideSpeed).xy, FMax(Velocity.Z, MaxDownwardSpeed).
-// jett-glide-momentum-v1 (rules >= 3): the 0.8 MaxSpeed modifier caps the steady glide speed; it
-// does not brake speed the player already has. Unreal air movement clamps to the larger of the
-// cap and the current speed, so holding a direction never slows a glide that started faster than
-// the cap (Updraft air strafe, Tailwind, jump momentum). The force still steers at most
-// maxAcceleration toward the held direction, and with no direction it brakes to a stop.
+// ForceModule_Wushu_Glide (jett-glide.mjs:1-8 @91eb5be):
+//   GetDesiredVelocity: (CurrentAcceleration * BaseGlideSpeed).xy, FMax(Velocity.Z, MaxDownwardSpeed)
+//   GetAppliedForce:   ClampVectorSize((desired - Velocity) * ForceMultiplier, 0, MaxForce)
+// CurrentAcceleration is the unit input direction, so a held direction asks for the capped glide
+// speed min(baseSpeed, maxSpeedRatio * runSpeed) and the force brakes speed above the cap at up to
+// maxAcceleration (5.5 m/s2). With no direction held the desired speed is zero and it brakes.
+// jett-glide-momentum-v1 (rules 3 only): the desired speed kept the current speed along the held
+// direction when that was above the cap. Rules 1, 2 and 4+ use the Blueprint force.
 void glide_velocity(PlayerState& player, const MovementInput& input, double runSpeed,
                     const GlideForce& glide)
 {
@@ -35,7 +37,7 @@ void glide_velocity(PlayerState& player, const MovementInput& input, double runS
         const double forward = input.forward / length;
         const double dirX = std::cos(input.view.yaw) * right - std::sin(input.view.yaw) * forward;
         const double dirZ = -std::sin(input.view.yaw) * right - std::cos(input.view.yaw) * forward;
-        double target = speed * std::min(1.0, length);
+        double target = speed;
         if (glide.keepMomentum) {
             target = std::max(target, player.velocity.x * dirX + player.velocity.z * dirZ);
         }

@@ -26,8 +26,9 @@ export function stepJettMovement(p,rules,tick,dt,input,edges,blocked,floorDistan
   p.grounded=false;p.airSpeedCap=Math.max(p.airSpeedCap??0,Math.hypot(p.velocity.x,p.velocity.y));
  }
  // glide-bp-v1: CanGlide (gravity x0.06) does not look at the floor; only the force stops under 35 cm.
+ // jett-glide-force-v2: Velocity.Z <= GlideMaxVerticalSpeed (glideTuning.maxStartVerticalSpeed 0).
  // dash-glide-v1: glide waits only for the Dash push (0.25 s), not the whole 0.45 s Dash state.
- p.gliding=!glideBlocked&&input.glide&&!p.grounded&&p.verticalVelocity<=0&&tick>=(p.glideBlockedUntil??0)?1:0;
+ p.gliding=!glideBlocked&&input.glide&&!p.grounded&&p.verticalVelocity<=glideTuning.maxStartVerticalSpeed&&tick>=(p.glideBlockedUntil??0)?1:0;
  p.glideForce=p.gliding&&floorDistance>=glideTuning.minimumFloorDistance?1:0;
 }
 function updraftTimeCurve(t){

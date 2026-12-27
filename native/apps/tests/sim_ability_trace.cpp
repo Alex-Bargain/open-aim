@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iostream>
 #include <limits>
+#include <numbers>
 #include <optional>
 #include <string_view>
 #include <vector>
@@ -41,6 +42,11 @@ const std::vector<Scenario>& scenarios()
         {"jett-bladestorm", AgentId::jett, true, 520, false, true, 1000},
         // jett-ult-v2 (rules 3): a single-fire kill refills all five, a burst kill never refills.
         {"jett-bladestorm-kill", AgentId::jett, true, 360, false, true, 100},
+        // jett-ult-v3 (rules 4): X on the empty-commit end tick re-equips in that tick and the
+        // 0.5 s redraw locks fire; a missed burst never refills.
+        {"jett-bladestorm-miss", AgentId::jett, true, 360},
+        // jett-updraft-fire-v1 (rules 4): firing during Updraft is allowed and keeps the burst cone.
+        {"jett-bladestorm-updraft", AgentId::jett, true, 240},
         {"neon-sprint-slide", AgentId::neon, true, 260},
         {"neon-fire-holster", AgentId::neon, true, 140},
         {"chamber-swap", AgentId::chamber, true, 360, false, true, 1000},
@@ -141,6 +147,25 @@ DrillInput input_at(const Scenario& scenario, std::int64_t tick)
         input.fire = tick == 140 || tick == 161;
         input.alternate = tick == 250;
         input.fire = input.fire || tick == 250;
+    } else if (name == "jett-bladestorm-miss") {
+        // X at tick 1. Right-click at 140 facing away misses and spends the cast. X at 170
+        // during the 0.45 s burst commit does nothing. X on the commit end tick 198 returns the
+        // rifle and redraws five knives in the same tick. The 0.5 s Equip Normal lock blocks the
+        // right-click at 230 and 260; the right-click at 261 throws all five. The commit ends at
+        // 319 and the rifle returns; X at 330 draws a fresh cast of five.
+        input.ultimate = tick == 1 || tick == 170 || tick == 198 || tick == 330;
+        input.alternate = tick == 140 || tick == 230 || tick == 260 || tick == 261;
+        input.fire = input.alternate;
+        if (tick >= 140 && tick < 261) {
+            input.movement.view = {std::numbers::pi, 0};
+        }
+    } else if (name == "jett-bladestorm-updraft") {
+        // Q at 130 lifts at 0.1 s; the right-click at 150 inside the Updraft force window throws
+        // all five knives; the 0.45 s commit returns the rifle at 208.
+        input.ultimate = tick == 1;
+        input.ability2 = tick == 130;
+        input.alternate = tick == 150;
+        input.fire = tick == 150;
     } else if (name == "neon-sprint-slide") {
         input.ability3 = tick == 1;
         input.movement.forward = tick >= 2;
@@ -370,10 +395,20 @@ void write_all(const std::filesystem::path& directory)
                         ? "AimVal self-check; dash gain from app/site/local/jett-movement-tuning.mjs:7 @91eb5be"
                         : scenario.name == "jett-bladestorm" || scenario.name == "jett-bladestorm-kill"
                         ? "AimVal self-check; jett-ult-v2 Blade Storm knife rules and timers "
-                          "(valorant.gs build 13.11 agent data; public Blade Storm rules)"
+                          "(valorant.gs build 13.11 agent data; playvalorant.com wiki Blade Storm, "
+                          "31 May 2026)"
+                        : scenario.name == "jett-bladestorm-miss"
+                        ? "AimVal self-check; jett-ult-v3 Blade Storm empty-commit re-equip and "
+                          "0.5 s Equip Normal lock (playvalorant.com wiki Blade Storm, 31 May 2026; "
+                          "valorant.gs build 13.11 agent data)"
+                        : scenario.name == "jett-bladestorm-updraft"
+                        ? "AimVal self-check; jett-updraft-fire-v1 (Updraft does not block fire; "
+                          "thespike.gg Jett guide; playvalorant.com wiki Blade Storm, 31 May 2026) "
+                          "with the jett-ult-v2 6 degree burst"
                         : scenario.name == "jett-glide"
-                        ? "AimVal self-check; jett-glide-momentum-v1; base values from "
-                          "app/site/local/jett-glide.mjs (glide-bp-v1) @f74986c"
+                        ? "AimVal self-check; jett-glide-force-v2 ForceModule_Wushu_Glide "
+                          "GetDesiredVelocity and GetAppliedForce (app/site/local/jett-glide.mjs "
+                          "@f74986c); base values from app/site/local/jett-glide.mjs (glide-bp-v1)"
                         : "app/site/local/jett-kit.mjs, jett-glide.mjs, "
                           "jett-movement-tuning.mjs, neon-kit.mjs, chamber-kit.mjs and "
                           "app/site/next/js/CnrSARj_.js @f74986c"}}.dump() << '\n';
