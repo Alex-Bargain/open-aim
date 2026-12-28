@@ -433,8 +433,9 @@ export function createBladeStormArmed({ scene, camera, arms, armsMesh, gunMesh }
   const camPos = new Vector3(), handWorld = new Vector3(), elbowWorld = new Vector3(), ringCam = { x: 0, y: 0, z: 0 };
   const ringWorld = new Vector3(), sideV = new Vector3(), dirV = new Vector3(), scratch = new Vector3();
   const vecA = new Vector3(), vecB = new Vector3(), vecC = new Vector3(), vecD = new Vector3();
-  const _mB = new Matrix4(), _mA = new Matrix4(), _mR = new Matrix4(), _mInv = new Matrix4();
-  const _qA = new Quaternion(), _qB = new Quaternion(), _qC = new Quaternion();
+  const _mB = new Matrix4(), _mA = new Matrix4(), _mR = new Matrix4(), _mInv = new Matrix4(), _mWorld = new Matrix4(), _mLocal = new Matrix4();
+  const _qA = new Quaternion(), _qB = new Quaternion();
+  const _vScale = new Vector3();
   const trailX = new Float32Array(TRAIL_SEGMENTS + 1), trailY = new Float32Array(TRAIL_SEGMENTS + 1);
 
   function camToWorld(x, y, z, out) { return out.set(x, y, z).applyQuaternion(camQuat).add(camPos); }
@@ -491,12 +492,14 @@ export function createBladeStormArmed({ scene, camera, arms, armsMesh, gunMesh }
     camToWorld(pose.x, pose.y, pose.z, vecA);
     vecB.copy(r.center).multiplyScalar(s * k).applyQuaternion(_qB);
     vecC.copy(vecA).sub(vecB);
-    r.parent.getWorldQuaternion(_qC).invert().multiply(_qB);
+    // Set the bone through its matrix: the gun armature root is mirrored (negative determinant), so a
+    // quaternion built from the parent quat would flip the knife. parentWorld^-1 * world keeps the
+    // tip on the requested view-space axis; decompose stores the mirror in the local scale.
+    _vScale.set(s * k, s * k, s * k);
+    _mWorld.compose(vecC, _qB, _vScale);
     _mInv.copy(r.parent.matrixWorld).invert();
-    vecC.applyMatrix4(_mInv);
-    r.bone.position.copy(vecC);
-    r.bone.quaternion.copy(_qC);
-    r.bone.scale.set(k, k, k);
+    _mLocal.copy(_mInv).multiply(_mWorld);
+    _mLocal.decompose(r.bone.position, r.bone.quaternion, r.bone.scale);
   }
 
   // Ribbon in camera space: trail leaves the pommel and streams outward with a soft widening.
